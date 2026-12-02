@@ -6,6 +6,9 @@ pub mod sim;
 pub mod raildriver;
 pub mod vavis_feed;
 pub mod announce;
+pub mod settings;
+pub mod network;
+pub mod server;
 pub mod engine;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

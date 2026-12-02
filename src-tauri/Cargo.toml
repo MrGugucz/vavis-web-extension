@@ -32,6 +32,12 @@ libloading = "0.9.1"
 tokio-tungstenite = "0.30.0"
 futures-util = "0.3.34"
 rodio = { version = "0.23.0", default-features = false, features = ["playback", "mp3"] }
+axum = { version = "0.8.9", features = ["ws"] }
+rust-embed = "8.14.0"
+qrcode = "0.15.0"
+local-ip-address = "0.6.13"
+dirs = "7.0.0"
+mime_guess = "2.0.5"
 
 [profile.dev]
 opt-level = 1
