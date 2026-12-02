@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Návrh A – Pult</title>
+<style>
+  :root {
+    --bg: #0b1220; --panel: #111a2c; --raised: #17223a; --line: #24314d;
+    --text: #e6ecf7; --muted: #9aa8c3; --accent: #009fda; --accent-ink: #00243a;
+    --ok: #3fbf6a; --warn: #e8a33d; --bad: #ff5a5f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  .app { display: grid; grid-template-rows: 44px 1fr; height: 100%; }
+  header { display: flex; align-items: center; gap: 18px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header b { font-weight: 650; letter-spacing: .01em; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+  .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+  .spacer { flex: 1; }
+  .train { font-variant-numeric: tabular-nums; color: var(--text); }
+  main { display: grid; grid-template-columns: 1fr 340px; gap: 16px; padding: 16px; min-height: 0; }
+  .left { display: grid; grid-template-rows: auto auto 1fr; gap: 12px; min-height: 0; }
+  .preview { aspect-ratio: 16/9; height: min(56vh, calc((100vw - 400px) * 9 / 16)); justify-self: start; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+  .preview iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); }
+  .tab { padding: 9px 14px; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
+  .tab.on { color: var(--text); border-color: var(--accent); }
+  .tabbody { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-content: start; }
+  .field label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 5px; }
+  input, select { width: 100%; background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; font: inherit; }
+  input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: flex; gap: 8px; }
+  button { font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: 7px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; justify-content: center; }
+  button:hover { border-color: #39507c; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  /* pravý sloupec: rychlé akce – stále na očích */
+  aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .stop { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .stop small { color: var(--muted); }
+  .stop .name { font-size: 20px; font-weight: 650; margin: 2px 0 10px; }
+  .big { width: 100%; padding: 16px; font-size: 17px; font-weight: 650; border-radius: 9px; }
+  .big kbd { margin-left: auto; }
+  kbd { font: 12px/1 "Cascadia Mono", Consolas, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 3px 5px; }
+  .big.primary kbd { color: var(--accent-ink); border-color: rgba(0,36,58,.35); }
+  .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .toggle { justify-content: flex-start; padding: 11px 12px; }
+  .toggle.on { background: #0f3550; border-color: var(--accent); }
+  .note { color: var(--muted); font-size: 12px; }
+  .screens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .screens button { padding: 7px 4px; font-size: 12.5px; }
+  .screens button.on { border-color: var(--accent); color: var(--accent); }
+  h3 { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <b>VAVIS Web Extension</b>
+    <span class="chip"><span class="dot"></span>VAVIS.exe připojen</span>
+    <span class="chip"><span class="dot warn"></span>RailDriver: čeká na hru</span>
+    <span class="chip"><span class="dot"></span>2 zařízení · OBS</span>
+    <span class="spacer"></span>
+    <span class="chip train">R 879 Svitava · zpoždění 10 min</span>
+  </header>
+  <main>
+    <section class="left">
+      <div class="preview"><iframe src="http://127.0.0.1:8080/obs" title="Živý náhled panelu"></iframe></div>
+      <nav class="tabs">
+        <span class="tab on">Jízda</span><span class="tab">Zprávy</span><span class="tab">Sdílení</span><span class="tab">RailDriver</span><span class="tab">Nastavení</span>
+      </nav>
+      <div class="tabbody">
+        <div class="field"><label>Vlak</label><div class="row"><input value="879"><button class="primary">Načíst</button></div></div>
+        <div class="field"><label>Zdroj dat</label><div class="row"><button class="primary" style="flex:1">VAVIS + GPS</button><button style="flex:1">Simulace</button></div></div>
+        <div class="field"><label>Skočit na stanici</label><select><option>Pardubice hl.n.</option></select></div>
+        <div class="field"><label>Zpoždění (min)</label><div class="row"><input value="10"><button>Použít</button></div></div>
+      </div>
+    </section>
+    <aside>
+      <div class="stop">
+        <small>Příští stanice · zastávka na znamení</small>
+        <div class="name">Praha-Libeň</div>
+        <button class="big primary">
+          <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          Zastavíme <kbd>F1</kbd></button>
+        <p class="note">Automaticky po stisku signalizace, jednou na stanici.</p>
+      </div>
+      <div class="toggles">
+        <button class="toggle on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>Signalizace</button>
+        <button class="toggle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Čekání na přípoj</button>
+        <button class="toggle"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="m4 4 16 16"/></svg>WC mimo provoz</button>
+        <button class="toggle"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>Odjezd</button>
+      </div>
+      <h3>Operativní zpráva</h3>
+      <div class="row"><select><option>Mimořádnost v dopravě</option></select><button>Zobrazit</button></div>
+      <h3>Připnout obrazovku</h3>
+      <div class="screens">
+        <button class="on">Automaticky</button><button>Příští st.</button><button>Tabulka</button>
+        <button>Rychlost</button><button>Přípoje</button><button>Zastavíme</button>
+      </div>
+    </aside>
+  </main>
+</div>
+</body>
+</html>
