@@ -52,10 +52,8 @@ Nastavení se ukládá do `%APPDATA%\VavisWebExtension\settings.json`.
 
 ## Ověřeno
 
-- Automatické testy: `cargo test` (60 testů) a `npm run build` – zelené.
-- Sestavená aplikace (bez Node.js) odpovídá na `/obs` i `/panel`.
-- Vyzkoušeno uživatelem ve vývojové verzi: panel, ovládání a hlášení „zastavíme“ (po opravě kvality zvuku zní čistě).
-- **Zatím neověřeno:** samotná instalace z instalátoru na čistém počítači, zachycení v OBS a připojení mobilu přes firewall.
+Vyzkoušeno a funguje: panel, ovládání, OBS, mobil, hlášení „zastavíme“ i úvodní znělka.
+Automatické testy: `cargo test` (65 testů) a `npm run build`.
 
 ## Pro vývojáře
 
