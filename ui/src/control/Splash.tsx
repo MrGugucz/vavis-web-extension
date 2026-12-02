@@ -26,6 +26,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
     let cancelled = false;
     const audio = new Audio(gongUrl);
     audio.preload = "auto";
+    audio.volume = 0.3; // znělka je nahraná nahlas – jen jemné podbarvení startu
 
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       doneRef.current();
