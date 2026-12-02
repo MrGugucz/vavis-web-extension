@@ -135,3 +135,13 @@ fn free_port_skips_port_held_on_loopback_only() {
     assert_ne!(got, p, "port obsazený na 127.0.0.1 se nesmí vzít");
     drop(held);
 }
+
+#[test]
+fn old_settings_file_checks_updates_by_default() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path().join("settings.json");
+    std::fs::write(&p, r#"{"port": 8081}"#).unwrap();
+    let s = Settings::load_from(&p);
+    assert_eq!(s.port, 8081);
+    assert!(s.check_updates);
+}

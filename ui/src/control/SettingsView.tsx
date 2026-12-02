@@ -1,6 +1,8 @@
 // Pohled Nastavení: složka VAVIS, VAVIS.exe, port, zvukový výstup. Ukládá se do %APPDATA%.
 import { useEffect, useState } from "react";
-import { FolderOpen, Save } from "lucide-react";
+import { FolderOpen, RefreshCw, Save } from "lucide-react";
+import { getVersion } from "@tauri-apps/api/app";
+import { checkForUpdate, installUpdate, UpdateStatus, type UpdateState } from "./Updates";
 import { useVavis } from "@/lib/vavis/store";
 import { audioDevices, getSettings, networkInfo, pickVavisDir, saveSettings, type Settings } from "@/lib/vavis/actions";
 import { Btn, Field, Section, Switch } from "./ui";
@@ -12,6 +14,8 @@ export function SettingsView() {
   const [devices, setDevices] = useState<string[]>([]);
   const [vavisDir, setVavisDir] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [upd, setUpd] = useState<UpdateState>({ kind: "idle" });
+  const [version, setVersion] = useState("");
 
   useEffect(() => {
     getSettings().then((x) => {
@@ -19,6 +23,7 @@ export function SettingsView() {
       setSaved(x);
     });
     audioDevices().then(setDevices).catch(() => setDevices([]));
+    getVersion().then(setVersion).catch(() => undefined);
     networkInfo()
       .then((n) => setVavisDir(n.vavisDir))
       .catch(() => undefined);
@@ -79,6 +84,23 @@ export function SettingsView() {
             ))}
           </select>
         </Field>
+      </Section>
+
+      <Section title="Aktualizace">
+        <Switch checked={form.checkUpdates} onChange={(v) => set("checkUpdates", v)} label="Při spuštění hledat novou verzi na GitHubu" hint="jen upozorní – instaluje se až po kliknutí" />
+        <div className="flex flex-wrap items-center gap-3 text-[13px]">
+          <Btn
+            disabled={upd.kind === "checking" || upd.kind === "installing"}
+            onClick={async () => {
+              setUpd({ kind: "checking" });
+              setUpd(await checkForUpdate());
+            }}
+          >
+            <RefreshCw /> Zkontrolovat teď
+          </Btn>
+          <UpdateStatus state={upd} onInstall={() => upd.kind === "available" && void installUpdate(upd.update, setUpd)} />
+        </div>
+        {version ? <p className="m-0 text-[12px] text-c-muted">Nainstalovaná verze {version}</p> : null}
       </Section>
 
       <div className="flex items-center gap-3">

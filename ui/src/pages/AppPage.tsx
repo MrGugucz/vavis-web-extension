@@ -12,6 +12,7 @@ import { RailDriverView } from "@/control/RailDriverView";
 import { SettingsView } from "@/control/SettingsView";
 import { Dock } from "@/control/Dock";
 import { Splash } from "@/control/Splash";
+import { UpdateBanner } from "@/control/Updates";
 import { cx } from "@/control/ui";
 
 type View = "ride" | "messages" | "share" | "raildriver" | "settings";
@@ -61,6 +62,7 @@ export function AppPage() {
 
       <main className="grid min-h-0 grid-cols-[1fr_380px] gap-4 p-4">
         <section className="flex min-h-0 min-w-0 flex-col gap-3">
+          <UpdateBanner />
           <StatusBar />
           <div className="min-h-0 flex-1 flex items-start justify-center">
             <div className="aspect-video h-full max-w-full overflow-hidden rounded-[10px] border border-c-line bg-black">

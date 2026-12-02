@@ -38,6 +38,12 @@ rychlost a polohu GPS. Do souborů VAVIS nic nezapisuje.
 3. Pokud se stránka nenačte, povol aplikaci ve **Windows Firewall** (Windows se zeptá při prvním spuštění –
    zaškrtni „Soukromé sítě“). Máš-li víc síťových adaptérů (VPN, virtuální karty), vyber v **Sdílení** ten správný.
 
+## Aktualizace
+
+Od verze 0.1.2 aplikace při spuštění zkontroluje, jestli je na GitHubu novější verze. Když ano, ukáže nahoře lištu
+**„Je dostupná verze … – Aktualizovat“**. Nic se neinstaluje samo – až po kliknutí se nová verze stáhne, nainstaluje
+a aplikace se znovu spustí. Kontrolu jde vypnout v **Nastavení → Aktualizace**, kde je i tlačítko **Zkontrolovat teď**.
+
 ## Řešení problémů
 
 | Co se děje | Co zkusit |
@@ -53,7 +59,7 @@ Nastavení se ukládá do `%APPDATA%\VavisWebExtension\settings.json`.
 ## Ověřeno
 
 Vyzkoušeno a funguje: panel, ovládání, OBS, mobil, hlášení „zastavíme“ i úvodní znělka.
-Automatické testy: `cargo test` (65 testů) a `npm run build`.
+Automatické testy: `cargo test` (66 testů) a `npm run build`.
 
 ## Pro vývojáře
 
@@ -63,3 +69,12 @@ npm run tauri dev      # vývojová verze
 npm run tauri build    # instalátor v src-tauri\target\release\bundle\nsis\
 cd src-tauri; cargo test
 ```
+
+### Vydání nové verze
+
+1. Zvyš verzi v `src-tauri\tauri.conf.json`, `src-tauri\Cargo.toml` a `package.json`.
+2. Spusť `.\scripts\release.ps1 -Notes "Co je nového"` – sestaví podepsaný instalátor, vytvoří `latest.json`
+   a vydá vše na GitHubu.
+
+Podpisový klíč je v `%USERPROFILE%\.tauri\vavis-updater.key` (mimo projekt, **nikdy ho nenahrávej na GitHub**).
+Zálohuj si ho – bez něj už nainstalované aplikace žádnou další aktualizaci nepřijmou.

@@ -62,6 +62,7 @@ export interface Settings {
   gpsPredict: boolean;
   audioDevice: string | null;
   lanIp: string | null;
+  checkUpdates: boolean;
 }
 
 export const networkInfo = () => invoke<NetworkInfo>("network_info");

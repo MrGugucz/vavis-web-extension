@@ -16,6 +16,8 @@ pub struct Settings {
     pub gps_predict: bool,
     pub audio_device: Option<String>,
     pub lan_ip: Option<IpAddr>,
+    /// Při spuštění zkontrolovat novou verzi na GitHubu (jen upozorní, nic neinstaluje samo).
+    pub check_updates: bool,
 }
 
 impl Default for Settings {
@@ -28,6 +30,7 @@ impl Default for Settings {
             gps_predict: true,
             audio_device: None,
             lan_ip: None,
+            check_updates: true,
         }
     }
 }

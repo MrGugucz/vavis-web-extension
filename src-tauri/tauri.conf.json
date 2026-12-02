@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "VAVIS Web Extension",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "identifier": "cz.vavis.webextension",
   "build": {
     "frontendDist": "../ui/dist",
@@ -45,6 +45,18 @@
           "Czech"
         ],
         "installMode": "currentUser"
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU1MEI5MjlFMEJGRjJENjYKUldSbUxmOExucElMVmZXZENId2huTkd0bzZBRmRwU1dPOFhHTGs1WEFLdndSd0czdWFvVFFsTy8K",
+      "endpoints": [
+        "https://github.com/MrGugucz/vavis-web-extension/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }
