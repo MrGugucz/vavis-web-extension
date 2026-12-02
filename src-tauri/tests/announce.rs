@@ -150,3 +150,17 @@ fn decodes_real_rawbank_file_if_present() {
     assert!(pcm.samples.len() > 48_000, "{}", pcm.samples.len());
     assert!(pcm.samples.iter().all(|s| s.is_finite() && s.abs() <= 1.0));
 }
+
+#[test]
+fn restart_of_same_route_announces_again() {
+    let now = Now { epoch_ms: 0, day_sec: 8.0 * 3600.0 };
+    let mut s = VavisState::default();
+    s.start_route(line_route(true), 0.0);
+    s.apply(Action::ForceDepart, None, now);
+    assert_eq!(s.apply(Action::SetRequestPressed { value: true }, None, now).len(), 1);
+    s.apply(Action::SetRequestPressed { value: false }, None, now);
+    s.apply(Action::Restart { delay_min: None }, None, now);
+    s.apply(Action::ForceDepart, None, now);
+    let fx = s.apply(Action::SetRequestPressed { value: true }, None, now);
+    assert!(matches!(fx.as_slice(), [Effect::Announce(_)]), "po restartu jízdy má hlášení zaznít znovu: {fx:?}");
+}

@@ -218,6 +218,7 @@ impl VavisState {
         self.screen_tick = 0;
         self.active = None;
         self.gps_anchor = None;
+        self.auto_announced.clear();
     }
 
     fn load_route(&mut self, number: &str, variant_id: Option<&str>, data: Option<&VavisData>) {
@@ -249,6 +250,7 @@ impl VavisState {
                     let d = delay_min.unwrap_or(self.initial_delay_min);
                     let prefs = SimPrefs { mode: self.sim.mode, catch_up: self.sim.catch_up, manual_speed: self.sim.manual_speed };
                     self.sim = start_journey(route, d, Some(prefs));
+                    self.auto_announced.clear();
                     self.initial_delay_min = d;
                     self.running = true;
                     self.screen_tick = 0;
@@ -563,6 +565,7 @@ impl VavisState {
         let built = build_route_from_feed(feed, meta);
         let route_changed = self.route_key.as_deref() != Some(built.key.as_str());
         if route_changed {
+            self.auto_announced.clear();
             self.connections.clear();
             self.connections_delay.clear();
             self.active = None;
