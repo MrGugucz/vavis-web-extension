@@ -1,0 +1,26 @@
+{
+  "_comment": "Prioritní stanice pro VAVIS (přestupy / přípoje). Skript scripts/vavis-fix-priority.mjs nastaví těmto stanicím v TimeTable.xml atribut priority=\"true\" u všech vlaků. SR70 kódy odpovídají Data/Stations.xml.",
+  "stations": [
+    { "sr70": "5457076", "name": "Praha hlavní nádraží", "kind": "kraj" },
+    { "sr70": "5457236", "name": "Praha Masarykovo nádraží", "kind": "uzel" },
+    { "sr70": "5433295", "name": "Brno hlavní nádraží", "kind": "kraj" },
+    { "sr70": "5434364", "name": "Ostrava hlavní nádraží", "kind": "kraj" },
+    { "sr70": "5434434", "name": "Ostrava-Svinov", "kind": "uzel" },
+    { "sr70": "5473275", "name": "Plzeň hlavní nádraží", "kind": "kraj" },
+    { "sr70": "5453179", "name": "Ústí nad Labem hlavní nádraží", "kind": "kraj" },
+    { "sr70": "5453120", "name": "Hradec Králové hlavní nádraží", "kind": "kraj" },
+    { "sr70": "5434362", "name": "Olomouc hlavní nádraží", "kind": "kraj" },
+    { "sr70": "5434215", "name": "Jihlava", "kind": "kraj" },
+    { "sr70": "5433755", "name": "Zlín střed", "kind": "kraj" },
+    { "sr70": "5454212", "name": "Liberec", "kind": "kraj" },
+    { "sr70": "5475875", "name": "Karlovy Vary", "kind": "kraj" },
+    { "sr70": "5453613", "name": "Pardubice hlavní nádraží", "kind": "kraj" },
+    { "sr70": "5473282", "name": "České Budějovice", "kind": "kraj" },
+    { "sr70": "5453913", "name": "Česká Třebová", "kind": "uzel" },
+    { "sr70": "5453414", "name": "Kolín", "kind": "uzel" },
+    { "sr70": "5433425", "name": "Břeclav", "kind": "uzel" },
+    { "sr70": "5434662", "name": "Přerov", "kind": "uzel" },
+    { "sr70": "5455659", "name": "Děčín hlavní nádraží", "kind": "uzel" },
+    { "sr70": "5473622", "name": "Tábor", "kind": "uzel" }
+  ]
+}
