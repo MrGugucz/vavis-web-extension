@@ -1,0 +1,217 @@
+//! Spojení všech částí v aplikaci: jádro, data VAVIS, RailDriver, feed, hlášení, server a příkazy pro okno.
+use crate::announce::{output_devices, spawn_announce_service};
+use crate::data::VavisData;
+use crate::engine::runtime::{Engine, EngineHandle, EngineMsg};
+use crate::engine::state::{Action, Effect};
+use crate::model::TrainSummary;
+use crate::network::{bind_free_port, list_lan_addresses, pick_default_lan, qr_svg, LanAddr};
+use crate::raildriver::{RailDriver, RailDriverHandle};
+use crate::server::{serve, EmbeddedAssets};
+use crate::settings::Settings;
+use crate::vavis_feed::{FeedHandle, VavisFeed};
+use serde::Serialize;
+use std::net::IpAddr;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+pub struct AppState {
+    pub engine: EngineHandle,
+    pub settings: Mutex<Settings>,
+    pub data: Arc<Mutex<Option<Arc<VavisData>>>>,
+    pub feed: FeedHandle,
+    pub raildriver: RailDriverHandle,
+    pub port: Option<u16>,
+    pub server_error: Option<String>,
+}
+
+fn is_vavis_dir(p: &Path) -> bool {
+    p.join("Data/TimeTable.xml").exists() && p.join("Data/Stations.xml").exists()
+}
+
+/// Složka VAVIS: z nastavení, jinak hledá `VAVIS` vedle aplikace a v nadřazených složkách.
+pub fn resolve_vavis_dir(settings: &Settings) -> Option<PathBuf> {
+    if let Some(d) = settings.vavis_dir.as_ref().filter(|d| is_vavis_dir(d)) {
+        return Some(d.clone());
+    }
+    let exe = std::env::current_exe().ok()?;
+    let cwd = std::env::current_dir().ok();
+    for start in [exe.parent().map(Path::to_path_buf), cwd].into_iter().flatten() {
+        for dir in start.ancestors() {
+            if is_vavis_dir(dir) {
+                return Some(dir.to_path_buf());
+            }
+            let sib = dir.join("VAVIS");
+            if is_vavis_dir(&sib) {
+                return Some(sib);
+            }
+        }
+    }
+    None
+}
+
+fn traindata_path(vavis: &Option<PathBuf>) -> Option<PathBuf> {
+    vavis.as_ref().map(|d| d.join("WebPanel/wwwroot/data/traindata.xml"))
+}
+
+/// Načte data VAVIS na pozadí a pošle je jádru.
+fn load_data_async(dir: PathBuf, engine: EngineHandle, slot: Arc<Mutex<Option<Arc<VavisData>>>>) {
+    std::thread::spawn(move || match VavisData::load(&dir) {
+        Ok(d) => {
+            let d = Arc::new(d);
+            *slot.lock().unwrap() = Some(d.clone());
+            engine.send(EngineMsg::SetData(d));
+            // pro vývoj/ověření: VAVIS_AUTOLOAD=879 načte vlak hned po startu
+            if let Ok(n) = std::env::var("VAVIS_AUTOLOAD") {
+                engine.send(EngineMsg::Action(Action::LoadRoute { number: n, variant_id: None }));
+            }
+        }
+        Err(e) => log::error!("Data VAVIS se nepodařilo načíst z {}: {e}", dir.display()),
+    });
+}
+
+/// Spustí vše (musí běžet uvnitř tokio runtime).
+pub fn start() -> AppState {
+    let settings = Settings::load();
+    let vavis = resolve_vavis_dir(&settings);
+    let engine = Engine::spawn(None);
+    let data = Arc::new(Mutex::new(None));
+    if let Some(d) = &vavis {
+        load_data_async(d.clone(), engine.clone(), data.clone());
+    }
+    engine.send(EngineMsg::Action(Action::SetGpsPredict { value: settings.gps_predict }));
+    let feed = VavisFeed::spawn(settings.ws_url.clone(), traindata_path(&vavis), engine.clone());
+    let raildriver = RailDriver::spawn(settings.dll_path.clone(), engine.clone());
+    if let Some(d) = &vavis {
+        spawn_announce_service(d.clone(), engine.clone(), settings.audio_device.clone());
+    }
+
+    // efekty jádra, které patří jinam (změna adresy feedu)
+    let mut fx = engine.subscribe_effects();
+    let feed_url = feed.clone();
+    tokio::spawn(async move {
+        loop {
+            match fx.recv().await {
+                Ok(Effect::ReconnectFeed(url)) => feed_url.set_url(url),
+                Ok(_) => {}
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+                Err(_) => break,
+            }
+        }
+    });
+
+    let (port, server_error) = match bind_free_port(settings.port) {
+        Ok((listener, port)) => {
+            let e = engine.clone();
+            tokio::spawn(async move {
+                if let Err(err) = serve(listener, e, Arc::new(EmbeddedAssets)).await {
+                    log::error!("Server skončil: {err}");
+                }
+            });
+            (Some(port), None)
+        }
+        Err(e) => (None, Some(format!("Žádný volný port od {}: {e}", settings.port))),
+    };
+
+    AppState { engine, settings: Mutex::new(settings), data, feed, raildriver, port, server_error }
+}
+
+// ---------- příkazy pro okno ----------
+
+type St<'a> = tauri::State<'a, AppState>;
+
+#[tauri::command]
+pub fn engine_action(state: St, action: Action) {
+    state.engine.send(EngineMsg::Action(action));
+}
+
+#[tauri::command]
+pub fn search_trains(state: St, query: String) -> Vec<TrainSummary> {
+    state.data.lock().unwrap().as_ref().map(|d| d.search_trains(&query, 30)).unwrap_or_default()
+}
+
+#[tauri::command]
+pub fn get_reasons(state: St) -> Vec<String> {
+    state.data.lock().unwrap().as_ref().map(|d| d.reasons()).unwrap_or_default()
+}
+
+#[tauri::command]
+pub fn get_settings(state: St) -> Settings {
+    state.settings.lock().unwrap().clone()
+}
+
+/// Uloží nastavení a hned použije, co jde bez restartu (port a zvukový výstup až po restartu).
+#[tauri::command]
+pub fn save_settings(state: St, settings: Settings) -> Result<(), String> {
+    let old = state.settings.lock().unwrap().clone();
+    settings.save().map_err(|e| format!("Nastavení se nepodařilo uložit: {e}"))?;
+    if settings.ws_url != old.ws_url {
+        state.engine.send(EngineMsg::Action(Action::SetWsUrl { value: settings.ws_url.clone() }));
+    }
+    if settings.gps_predict != old.gps_predict {
+        state.engine.send(EngineMsg::Action(Action::SetGpsPredict { value: settings.gps_predict }));
+    }
+    if settings.dll_path != old.dll_path {
+        state.raildriver.set_path(settings.dll_path.clone());
+    }
+    if settings.vavis_dir != old.vavis_dir {
+        if let Some(d) = resolve_vavis_dir(&settings) {
+            load_data_async(d, state.engine.clone(), state.data.clone());
+        }
+    }
+    *state.settings.lock().unwrap() = settings;
+    Ok(())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkInfo {
+    addresses: Vec<LanAddr>,
+    selected: Option<IpAddr>,
+    port: u16,
+    obs_url: String,
+    panel_url: String,
+    qr_svg: String,
+    server_error: Option<String>,
+    vavis_dir: Option<String>,
+}
+
+#[tauri::command]
+pub fn network_info(state: St) -> Result<NetworkInfo, String> {
+    let port = state.port.ok_or_else(|| state.server_error.clone().unwrap_or_else(|| "Server neběží".into()))?;
+    let settings = state.settings.lock().unwrap().clone();
+    let addresses = list_lan_addresses();
+    let selected = settings.lan_ip.filter(|ip| addresses.iter().any(|a| a.ip == *ip)).or_else(|| pick_default_lan(&addresses));
+    let host = selected.map(|ip| ip.to_string()).unwrap_or_else(|| "localhost".into());
+    let panel_url = format!("http://{host}:{port}/panel");
+    Ok(NetworkInfo {
+        qr_svg: qr_svg(&panel_url),
+        obs_url: format!("http://localhost:{port}/obs"),
+        panel_url,
+        addresses,
+        selected,
+        port,
+        server_error: state.server_error.clone(),
+        vavis_dir: resolve_vavis_dir(&settings).map(|d| d.display().to_string()),
+    })
+}
+
+#[tauri::command]
+pub fn audio_devices() -> Vec<String> {
+    output_devices()
+}
+
+#[tauri::command]
+pub async fn pick_vavis_dir(app: tauri::AppHandle) -> Option<String> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = app.dialog().file().set_title("Vyberte složku VAVIS (obsahuje Data\\TimeTable.xml)").blocking_pick_folder()?;
+    let p = picked.into_path().ok()?;
+    Some(p.display().to_string())
+}
+
+#[tauri::command]
+pub async fn pick_dll_path(app: tauri::AppHandle) -> Option<String> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = app.dialog().file().set_title("Vyberte RailDriver64.dll").add_filter("RailDriver64.dll", &["dll"]).blocking_pick_file()?;
+    let p = picked.into_path().ok()?;
+    Some(p.display().to_string())
+}

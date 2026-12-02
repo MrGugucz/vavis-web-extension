@@ -1,4 +1,4 @@
-"use client";
+
 // Obsahová oblast panelu – jednotlivé obrazovky podle reálného ČD VAVIS.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import {

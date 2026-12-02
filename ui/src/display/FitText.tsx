@@ -1,4 +1,4 @@
-"use client";
+
 // Text, který se sám zmenší, aby se vešel na jeden řádek (pevné měřítko plátna 1280×720).
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 

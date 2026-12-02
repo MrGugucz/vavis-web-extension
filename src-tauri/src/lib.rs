@@ -10,20 +10,33 @@ pub mod settings;
 pub mod network;
 pub mod server;
 pub mod engine;
+pub mod app;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
-    .setup(|app| {
-      if cfg!(debug_assertions) {
-        app.handle().plugin(
-          tauri_plugin_log::Builder::default()
-            .level(log::LevelFilter::Info)
-            .build(),
-        )?;
-      }
-      Ok(())
-    })
-    .run(tauri::generate_context!())
-    .expect("error while building tauri application");
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            if cfg!(debug_assertions) {
+                app.handle().plugin(tauri_plugin_log::Builder::default().level(log::LevelFilter::Info).build())?;
+            }
+            use tauri::Manager;
+            // vše běží na tokio runtime Tauri
+            let state = tauri::async_runtime::block_on(async { app::start() });
+            app.manage(state);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            app::engine_action,
+            app::search_trains,
+            app::get_reasons,
+            app::get_settings,
+            app::save_settings,
+            app::network_info,
+            app::audio_devices,
+            app::pick_vavis_dir,
+            app::pick_dll_path,
+        ])
+        .run(tauri::generate_context!())
+        .expect("chyba při spuštění aplikace");
 }

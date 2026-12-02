@@ -20,6 +20,7 @@ pub fn accept_fallback(ws_got_train: bool, current_route_key: Option<&str>, feed
     }
 }
 
+#[derive(Clone)]
 pub struct FeedHandle {
     url: watch::Sender<String>,
 }

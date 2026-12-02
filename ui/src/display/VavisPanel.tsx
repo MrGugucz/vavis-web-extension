@@ -1,8 +1,8 @@
-"use client";
+
 // Rámec informačního panelu ČD VAVIS – plátno 1280×720 měřítkované do rodiče.
 import { useLayoutEffect, useRef, useState } from "react";
 import { formatHeaderDateTime, formatSec } from "@/lib/vavis/format";
-import { activeScreen, headerTimes, messageActive, useVavis } from "@/lib/vavis/store";
+import { activeScreen, headerTimes, messageActive, perfAtServerTime, useVavis } from "@/lib/vavis/store";
 import { ITALIC_CATEGORIES } from "@/lib/vavis/format";
 import { Screen } from "./Screens";
 import { FitText } from "./FitText";
@@ -76,9 +76,11 @@ function PanelCanvas() {
 
   // epocha obrazovky – mění se při změně obrazovky, vlaku i při příjezdu/odjezdu (reset scrollu tabulky)
   const screenKey = screen ? `${screen.kind}:${screen.page}:${s.routeKey ?? ""}:${s.phase}:${s.current}` : "";
+  // začátek obrazovky podle času serveru → scroll tabulky běží na všech zařízeních současně
   const screenSinceRef = useRef<{ key: string; at: number }>({ key: screenKey, at: 0 });
   if (screenSinceRef.current.key !== screenKey) {
-    screenSinceRef.current = { key: screenKey, at: performance.now() };
+    const started = screen?.startedAt ?? 0;
+    screenSinceRef.current = { key: screenKey, at: started > 0 ? perfAtServerTime(s, started) : performance.now() };
   }
   const activeSince = screenSinceRef.current.at;
 
