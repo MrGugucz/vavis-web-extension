@@ -2,6 +2,7 @@ pub mod model;
 pub mod format;
 pub mod data;
 pub mod feed;
+pub mod sim;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
