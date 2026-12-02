@@ -14,7 +14,9 @@
       {
         "title": "VAVIS Web Extension",
         "width": 1600,
-        "height": 960, "minWidth": 1200, "minHeight": 760,
+        "height": 960,
+        "minWidth": 1200,
+        "minHeight": 760,
         "resizable": true,
         "fullscreen": false
       }
@@ -25,7 +27,9 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "nsis"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -33,8 +37,14 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "android": {
-      "debugApplicationIdSuffix": ".debug"
+    "shortDescription": "Informační panel ČD VAVIS pro OBS a mobil",
+    "windows": {
+      "nsis": {
+        "languages": [
+          "Czech"
+        ],
+        "installMode": "currentUser"
+      }
     }
   }
 }
