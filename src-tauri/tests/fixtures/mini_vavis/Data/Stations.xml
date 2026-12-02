@@ -1,0 +1,11 @@
+<Stations>
+	<Station sr70="100" name="Alfa" >
+		<GPSLocation><Departure><Point Lat="50,0" Lon="14,0" Radius="350" /></Departure></GPSLocation>
+	</Station>
+	<Station sr70="101" name="Beta" >
+		<GPSLocation><Departure><Point Lat="50,09" Lon="14,0" Radius="350" /></Departure></GPSLocation>
+	</Station>
+	<Station sr70="102" name="Gama" >
+		<GPSLocation><Departure><Point Lat="50,18" Lon="14,0" Radius="350" /></Departure></GPSLocation>
+	</Station>
+</Stations>

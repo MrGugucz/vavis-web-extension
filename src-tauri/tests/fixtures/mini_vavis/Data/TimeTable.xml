@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Trains>
+  <Train number="1">
+    <Variant id="1" name="" gong="">
+      <stops>
+        <Stop sr70="100" category="Os" lineIDS="S1" deptime="08:00:00" />
+        <Stop sr70="101" lineIDS="S1" arrtime="08:10:00" deptime="08:11:00" />
+        <Stop sr70="102" lineIDS="S1" arrtime="08:20:00" />
+      </stops>
+    </Variant>
+  </Train>
+</Trains>
