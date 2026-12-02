@@ -128,31 +128,88 @@ pub fn output_devices() -> Vec<String> {
     rodio::cpal::default_host().output_devices().map(|d| d.map(|x| x.to_string()).collect()).unwrap_or_default()
 }
 
+/// Zvuk připravený k přehrání (prokládané vzorky).
+pub struct Pcm {
+    pub channels: usize,
+    pub rate: u32,
+    pub samples: Vec<f32>,
+}
+
+/// Kvalitní převod vzorkovací frekvence (FFT/sinc, bez zrcadlení).
+/// Soubory RawBank mají 11 025 Hz – jednoduchá lineární interpolace přehrávače zněla ostře a praskavě.
+pub fn resample_interleaved(input: &[f32], channels: usize, rate_in: u32, rate_out: u32) -> Result<Vec<f32>, String> {
+    use rubato::audioadapter_buffers::direct::InterleavedSlice;
+    use rubato::{Fft, FixedSync, Resampler};
+    if rate_in == rate_out || input.is_empty() {
+        return Ok(input.to_vec());
+    }
+    let frames = input.len() / channels;
+    let mut r = Fft::<f32>::new(rate_in as usize, rate_out as usize, 1024, channels, FixedSync::Input).map_err(|e| e.to_string())?;
+    let needed = r.process_all_needed_output_len(frames);
+    let mut out = vec![0f32; needed * channels];
+    let inp = InterleavedSlice::new(&input[..frames * channels], channels, frames).map_err(|e| e.to_string())?;
+    let mut outa = InterleavedSlice::new_mut(&mut out, channels, needed).map_err(|e| e.to_string())?;
+    let (_, produced) = r.process_all_into_buffer(&inp, &mut outa, frames, None).map_err(|e| e.to_string())?;
+    out.truncate(produced * channels);
+    Ok(out)
+}
+
+/// Dekóduje soubory, převede je na stereo a na frekvenci výstupu a spojí za sebe.
+pub fn prepare_announcement(files: &[PathBuf], rate_out: u32) -> Result<Pcm, String> {
+    use rodio::Source;
+    let mut samples = Vec::new();
+    for f in files {
+        let file = std::fs::File::open(f).map_err(|e| format!("{}: {e}", f.display()))?;
+        let dec = rodio::Decoder::try_from(file).map_err(|e| format!("{}: {e}", f.display()))?;
+        let ch = dec.channels().get() as usize;
+        let rate = dec.sample_rate().get();
+        let raw: Vec<f32> = dec.collect();
+        let stereo: Vec<f32> = raw
+            .chunks(ch)
+            .filter(|fr| fr.len() == ch)
+            .flat_map(|fr| if ch == 1 { [fr[0], fr[0]] } else { [fr[0], fr[1]] })
+            .collect();
+        samples.extend(resample_interleaved(&stereo, 2, rate, rate_out)?);
+    }
+    for v in &mut samples {
+        *v = v.clamp(-1.0, 1.0);
+    }
+    Ok(Pcm { channels: 2, rate: rate_out, samples })
+}
+
 fn open_sink(device: &Option<String>) -> Result<rodio::MixerDeviceSink, String> {
     use rodio::cpal::traits::HostTrait;
-    let mut sink = match device {
-        None => rodio::DeviceSinkBuilder::open_default_sink().map_err(|e| format!("Zvukový výstup: {e}"))?,
+    let builder = match device {
+        None => rodio::DeviceSinkBuilder::from_default_device().map_err(|e| format!("Zvukový výstup: {e}"))?,
         Some(name) => {
             let dev = rodio::cpal::default_host()
                 .output_devices()
                 .map_err(|e| e.to_string())?
                 .find(|d| d.to_string() == *name)
                 .ok_or_else(|| format!("Zvukové zařízení „{name}“ nenalezeno"))?;
-            rodio::DeviceSinkBuilder::from_device(dev).and_then(|b| b.open_stream()).map_err(|e| format!("Zvukový výstup: {e}"))?
+            rodio::DeviceSinkBuilder::from_device(dev).map_err(|e| format!("Zvukový výstup: {e}"))?
         }
     };
+    // větší buffer (~100 ms) – hlášení nepotřebuje nízkou latenci, ale nesmí praskat
+    let mut sink = builder
+        .with_buffer_size(rodio::cpal::BufferSize::Fixed(4096))
+        .open_stream()
+        .or_else(|_| match device {
+            None => rodio::DeviceSinkBuilder::open_default_sink(),
+            Some(_) => Err(rodio::DeviceSinkError::NoDevice),
+        })
+        .map_err(|e| format!("Zvukový výstup: {e}"))?;
     sink.log_on_drop(false);
     Ok(sink)
 }
 
 fn play_files(device: &Option<String>, files: &[PathBuf]) -> Result<(), String> {
     let sink = open_sink(device)?;
+    let rate = sink.config().sample_rate();
+    let pcm = prepare_announcement(files, rate.get())?;
     let player = rodio::Player::connect_new(sink.mixer());
-    for f in files {
-        let file = std::fs::File::open(f).map_err(|e| format!("{}: {e}", f.display()))?;
-        let dec = rodio::Decoder::try_from(file).map_err(|e| format!("{}: {e}", f.display()))?;
-        player.append(dec);
-    }
+    let ch = std::num::NonZero::new(pcm.channels as u16).expect("2 kanály");
+    player.append(rodio::buffer::SamplesBuffer::new(ch, rate, pcm.samples));
     player.sleep_until_end();
     Ok(())
 }

@@ -102,3 +102,51 @@ fn announcer_with_unknown_device_reports_error() {
     }
     panic!("bez chyby");
 }
+
+fn goertzel(x: &[f32], channels: usize, rate: f64, freq: f64) -> f64 {
+    // výkon na frekvenci freq v 1. kanálu (prostřední část signálu, bez náběhu)
+    let mono: Vec<f64> = x.chunks(channels).map(|f| f[0] as f64).collect();
+    let n0 = mono.len() / 4;
+    let s = &mono[n0..mono.len() - n0];
+    let w = 2.0 * std::f64::consts::PI * freq / rate;
+    let (mut s1, mut s2) = (0.0, 0.0);
+    for v in s {
+        let s0 = v + 2.0 * w.cos() * s1 - s2;
+        s2 = s1;
+        s1 = s0;
+    }
+    (s1 * s1 + s2 * s2 - 2.0 * w.cos() * s1 * s2) / (s.len() as f64).powi(2)
+}
+
+#[test]
+fn resampling_11k_to_48k_is_clean() {
+    let (rate_in, rate_out, f) = (11_025u32, 48_000u32, 1_000.0f64);
+    let frames = rate_in as usize; // 1 s
+    let mut input = Vec::with_capacity(frames * 2);
+    for i in 0..frames {
+        let v = (2.0 * std::f64::consts::PI * f * i as f64 / rate_in as f64).sin() as f32 * 0.5;
+        input.push(v);
+        input.push(v);
+    }
+    let out = resample_interleaved(&input, 2, rate_in, rate_out).unwrap();
+    let produced = out.len() / 2;
+    assert!((produced as i64 - rate_out as i64).abs() < 200, "délka {produced}");
+    let fundamental = goertzel(&out, 2, rate_out as f64, f);
+    let image = goertzel(&out, 2, rate_out as f64, rate_in as f64 - f); // zrcadlo 10 025 Hz
+    assert!(fundamental > 0.01, "chybí signál {fundamental}");
+    assert!(image < fundamental * 1e-4, "zrcadlení {image} vs {fundamental}");
+}
+
+#[test]
+fn decodes_real_rawbank_file_if_present() {
+    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../VAVIS/RawBank/CZ3/Slova/zastavime.mp3");
+    if !p.exists() {
+        eprintln!("PŘESKOČENO: RawBank nenalezen");
+        return;
+    }
+    let pcm = prepare_announcement(&[p], 48_000).unwrap();
+    assert_eq!(pcm.channels, 2);
+    assert_eq!(pcm.rate, 48_000);
+    assert!(pcm.samples.len() > 48_000, "{}", pcm.samples.len());
+    assert!(pcm.samples.iter().all(|s| s.is_finite() && s.abs() <= 1.0));
+}
