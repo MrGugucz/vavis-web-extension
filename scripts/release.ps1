@@ -1,4 +1,4 @@
-# Vydání nové verze na GitHub i s podepsanou aktualizací.
+﻿# Vydání nové verze na GitHub i s podepsanou aktualizací.
 # Použití (z kořene projektu):  .\scripts\release.ps1 -Notes "Co je nového"
 # Verzi předem nastav v src-tauri\tauri.conf.json, src-tauri\Cargo.toml a package.json.
 param(
@@ -18,7 +18,7 @@ if (-not (Test-Path $KeyPath)) { throw "Chybí podpisový klíč $KeyPath – be
 # 1) sestavení s podpisem
 $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content $KeyPath -Raw
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
-npm run tauri build
+cmd /c "npm run tauri build 2>&1"  # přes cmd: PowerShell 5.1 by výpisy na stderr bral jako chybu
 if ($LASTEXITCODE -ne 0) { throw "Sestavení selhalo." }
 
 # 2) soubory (GitHub mění mezery v názvu na tečky – rovnou pojmenujeme s tečkami)
@@ -48,6 +48,7 @@ $latestPath = Join-Path $out "latest.json"
 # 4) vydání na GitHubu
 $gh = "C:\Program Files\GitHub CLI\gh.exe"
 $body = "$Notes`n`n**Stažení:** ``$asset`` níže. Kdo má verzi 0.1.2 nebo novější, dostane nabídku aktualizace přímo v aplikaci."
+$ErrorActionPreference = "Continue"
 & $gh release create $tag (Join-Path $out $asset) $latestPath --repo $Repo --target main --title "VAVIS Web Extension $ver" --notes $body --latest
 if ($LASTEXITCODE -ne 0) { throw "Vydání na GitHubu selhalo." }
 Write-Host "Hotovo: https://github.com/$Repo/releases/tag/$tag"
