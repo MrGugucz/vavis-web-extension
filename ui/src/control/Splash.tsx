@@ -24,6 +24,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
     const q = <E extends Element>(s: string) => el.querySelector<E>(s)!;
     const anims: Animation[] = [];
     let cancelled = false;
+    let finished = false; // animace doběhla → znělka smí dohrát i po zavření úvodu
     const audio = new Audio(gongUrl);
     audio.preload = "auto";
     audio.volume = 0.3; // znělka je nahraná nahlas – jen jemné podbarvení startu
@@ -94,7 +95,11 @@ export function Splash({ onDone }: { onDone: () => void }) {
       track(q(".bar i"), T.settle, T.exit, [{ at: T.settle, transform: "scaleX(0)" }, { at: T.exit, transform: "scaleX(1)" }], { easing: SWEEP });
       track(el, T.exit, T.end, [{ at: T.exit, transform: "scale(1)" }, { at: T.end, transform: "scale(1.03)" }], { easing: EASE });
       const fade = track(el, T.exit, T.end, [{ at: T.exit, opacity: 1 }, { at: T.end, opacity: 0 }], { easing: FADE });
-      fade.finished.then(() => !cancelled && doneRef.current(), () => {});
+      fade.finished.then(() => {
+        if (cancelled) return;
+        finished = true;
+        doneRef.current();
+      }, () => {});
     };
 
     // Animace startuje ve chvíli, kdy začne hrát zvuk (nebo hned, když zvuk nejde).
@@ -114,7 +119,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
     return () => {
       cancelled = true;
       anims.forEach((a) => a.cancel());
-      audio.pause();
+      if (!finished) audio.pause();
     };
   }, []);
 
