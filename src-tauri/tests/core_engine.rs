@@ -1,0 +1,174 @@
+mod common;
+use common::line_route;
+use std::collections::HashMap;
+use vavis_web_extension::engine::screens::*;
+use vavis_web_extension::engine::snapshot::snapshot_json;
+use vavis_web_extension::engine::state::*;
+use vavis_web_extension::feed::*;
+use vavis_web_extension::model::*;
+
+const T8: f64 = 8.0 * 3600.0;
+
+fn now(epoch_ms: i64, day_sec: f64) -> Now {
+    Now { epoch_ms, day_sec }
+}
+
+fn feed(state: FeedState, st: StationType, current: &str) -> ParsedFeed {
+    let fs = |sr: &str, arr: Option<&str>, dep: Option<&str>| FeedStation {
+        sr70: sr.into(),
+        name: format!("S{sr}"),
+        arr: arr.map(String::from),
+        dep: dep.map(String::from),
+        request: false,
+    };
+    ParsedFeed {
+        status: FeedStatus::Ok,
+        number: "1".into(),
+        category: "Os".into(),
+        name: String::new(),
+        current_sr70: current.into(),
+        current_name: String::new(),
+        line_ids: None,
+        state,
+        station_type: st,
+        request: false,
+        request_pressed: false,
+        route: vec![fs("100", None, Some("8:00")), fs("101", Some("8:10"), Some("8:11")), fs("102", Some("8:20"), None)],
+    }
+}
+
+fn sim_state(request_mid: bool) -> VavisState {
+    let mut s = VavisState::default();
+    s.start_route(line_route(request_mid), 0.0);
+    s
+}
+
+#[test]
+fn feed_arrival_then_departure_records_akt_and_delay() {
+    let mut s = VavisState::default();
+    s.apply(Action::SetSource { value: DataSource::Hybrid }, None, now(0, T8));
+    s.apply_feed(&feed(FeedState::AtStation, StationType::OnRoute, "101"), &HashMap::new(), now(1_000, T8 + 660.0));
+    assert_eq!(s.sim.phase, SimPhase::AtStation);
+    assert_eq!(s.sim.current, 1);
+    assert_eq!(s.sim.akt[&1].arr, Some(T8 + 660.0));
+    s.apply_feed(&feed(FeedState::OnRoute, StationType::OnRoute, "102"), &HashMap::new(), now(2_000, T8 + 750.0));
+    assert_eq!(s.sim.phase, SimPhase::EnRoute);
+    assert_eq!(s.sim.current, 2);
+    assert_eq!(s.sim.akt[&1].dep, Some(T8 + 750.0));
+    assert!((s.sim.delay_min - 1.5).abs() < 1e-9, "{}", s.sim.delay_min);
+    assert!(s.gps_anchor.as_ref().unwrap().key.ends_with("|enRoute|2"));
+}
+
+#[test]
+fn feed_no_train_selected_goes_idle() {
+    let mut s = VavisState::default();
+    s.apply_feed(&feed(FeedState::AtStation, StationType::OnRoute, "101"), &HashMap::new(), now(0, T8));
+    let mut f = feed(FeedState::AtStation, StationType::OnRoute, "101");
+    f.status = FeedStatus::NoTrainSelected;
+    s.apply_feed(&f, &HashMap::new(), now(1, T8));
+    assert_eq!(s.sim.phase, SimPhase::Idle);
+    assert!(s.sim.route.is_none());
+}
+
+#[test]
+fn hybrid_fresh_feed_keeps_phase() {
+    let mut s = VavisState::default();
+    s.apply(Action::SetSource { value: DataSource::Hybrid }, None, now(0, T8));
+    s.apply_feed(&feed(FeedState::OnRoute, StationType::OnRoute, "101"), &HashMap::new(), now(0, T8 + 60.0));
+    s.tick_hybrid(0.25, now(5_000, T8 + 65.0));
+    assert_eq!(s.sim.phase, SimPhase::EnRoute);
+    assert_eq!(s.sim.current, 1);
+}
+
+#[test]
+fn hybrid_stale_feed_without_dll_runs_autopilot() {
+    let mut s = VavisState::default();
+    s.apply(Action::SetSource { value: DataSource::Hybrid }, None, now(0, T8));
+    s.apply_feed(&feed(FeedState::OnRoute, StationType::OnRoute, "101"), &HashMap::new(), now(0, T8 + 60.0));
+    let km0 = s.sim.position_km;
+    for i in 0..40 {
+        s.tick_hybrid(1.0, now(11_000 + i * 1000, T8 + 71.0 + i as f64));
+    }
+    assert!(s.sim.position_km > km0);
+}
+
+#[test]
+fn hybrid_without_prediction_holds_phase_with_dll() {
+    let mut s = VavisState::default();
+    s.apply(Action::SetSource { value: DataSource::Hybrid }, None, now(0, T8));
+    s.apply(Action::SetGpsPredict { value: false }, None, now(0, T8));
+    s.apply_feed(&feed(FeedState::AtStation, StationType::OnRoute, "101"), &HashMap::new(), now(0, T8 + 600.0));
+    let t = LiveTelemetry { lat: Some(50.5), lon: Some(14.0), speed_kmh: Some(70.0), speed_mph: None, ts: 20_000, source: None };
+    s.apply_telemetry(t, false);
+    s.tick_hybrid(0.25, now(20_500, T8 + 630.0));
+    assert_eq!(s.sim.phase, SimPhase::AtStation);
+    assert_eq!(s.sim.speed_kmh, 70.0);
+}
+
+#[test]
+fn screens_at_origin() {
+    let s = sim_state(false);
+    assert_eq!(get_screens(&s, 0), vec![ScreenKind::OriginList, ScreenKind::Speed, ScreenKind::NextTable]);
+}
+
+#[test]
+fn screens_request_stop_then_pressed() {
+    let mut s = sim_state(true);
+    s.apply(Action::ForceDepart, None, now(0, T8));
+    assert_eq!(get_screens(&s, 0)[0], ScreenKind::RequestInfo);
+    s.apply(Action::SetRequestPressed { value: true }, None, now(0, T8));
+    assert_eq!(get_screens(&s, 0)[0], ScreenKind::RequestPressed);
+}
+
+#[test]
+fn message_overrides_screens_until_expiry() {
+    let mut s = sim_state(false);
+    s.apply(
+        Action::SetMessage { category: "Zpoždění".into(), text: "x".into(), seconds: Some(20.0), detail: None },
+        None,
+        now(1_000, T8),
+    );
+    assert_eq!(get_screens(&s, 1_000), vec![ScreenKind::Message]);
+    assert_ne!(get_screens(&s, 22_000), vec![ScreenKind::Message]);
+}
+
+#[test]
+fn final_station_shows_final_only() {
+    let mut s = sim_state(false);
+    s.apply(Action::JumpToStation { index: 2 }, None, now(0, T8));
+    assert_eq!(s.sim.phase, SimPhase::AtFinal);
+    assert_eq!(get_screens(&s, 0), vec![ScreenKind::Final]);
+}
+
+#[test]
+fn rotation_after_nine_seconds_and_pin() {
+    let mut s = sim_state(false);
+    s.tick_screens(250.0, now(0, T8));
+    let first = active_screen(&s, 0).unwrap().kind;
+    assert_eq!(s.active_since_ms, 0);
+    let mut t = 0;
+    while t < 9_000 {
+        t += 250;
+        s.tick_screens(250.0, now(t, T8));
+    }
+    let second = active_screen(&s, t).unwrap().kind;
+    assert_ne!(first, second);
+    assert_eq!(s.active_since_ms, t);
+    s.apply(Action::SetPinnedScreen { value: Some(ScreenKind::Speed) }, None, now(t, T8));
+    for _ in 0..80 {
+        t += 250;
+        s.tick_screens(250.0, now(t, T8));
+    }
+    assert_eq!(active_screen(&s, t).unwrap().kind, ScreenKind::Speed);
+}
+
+#[test]
+fn snapshot_has_camel_case_keys() {
+    let s = sim_state(false);
+    let j: serde_json::Value = serde_json::from_str(&snapshot_json(&s, now(0, T8))).unwrap();
+    for k in ["phase", "activeScreen", "headerTimes", "requestPressed", "connections", "route", "delayMin", "messageActive", "wcBroken"] {
+        assert!(j.get(k).is_some(), "chybí {k}");
+    }
+    assert_eq!(j["phase"], "atOrigin");
+    assert_eq!(j["activeScreen"]["kind"], "originList");
+}
