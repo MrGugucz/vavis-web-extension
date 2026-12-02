@@ -4,7 +4,7 @@ use crate::data::VavisData;
 use crate::engine::runtime::{Engine, EngineHandle, EngineMsg};
 use crate::engine::state::{Action, Effect};
 use crate::model::TrainSummary;
-use crate::network::{bind_free_port, list_lan_addresses, pick_default_lan, qr_svg, LanAddr};
+use crate::network::{bind_free_port, list_lan_addresses, qr_svg, LanAddr};
 use crate::raildriver::{RailDriver, RailDriverHandle};
 use crate::server::{serve, EmbeddedAssets};
 use crate::settings::Settings;
@@ -180,12 +180,12 @@ pub fn network_info(state: St) -> Result<NetworkInfo, String> {
     let port = state.port.ok_or_else(|| state.server_error.clone().unwrap_or_else(|| "Server neběží".into()))?;
     let settings = state.settings.lock().unwrap().clone();
     let addresses = list_lan_addresses();
-    let selected = settings.lan_ip.filter(|ip| addresses.iter().any(|a| a.ip == *ip)).or_else(|| pick_default_lan(&addresses));
+    let selected = settings.lan_ip.filter(|ip| addresses.iter().any(|a| a.ip == *ip)).or_else(|| addresses.iter().find(|a| a.preferred).map(|a| a.ip));
     let host = selected.map(|ip| ip.to_string()).unwrap_or_else(|| "localhost".into());
     let panel_url = format!("http://{host}:{port}/panel");
     Ok(NetworkInfo {
         qr_svg: qr_svg(&panel_url),
-        obs_url: format!("http://localhost:{port}/obs"),
+        obs_url: format!("http://127.0.0.1:{port}/obs"),
         panel_url,
         addresses,
         selected,

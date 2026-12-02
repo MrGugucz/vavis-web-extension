@@ -26,7 +26,7 @@ rychlost a polohu GPS. Do souborů VAVIS nic nezapisuje.
 ## OBS
 
 1. V OBS přidej **Zdroj prohlížeče**.
-2. Adresa: `http://localhost:8080/obs` (přesnou adresu najdeš v pohledu **Sdílení**).
+2. Adresa: `http://127.0.0.1:8080/obs` (přesnou adresu najdeš v pohledu **Sdílení**).
 3. Šířka **1920**, výška **1080**. Pozadí je průhledné.
 4. Hlášení „Příští stanice …, zastavíme“ hraje aplikace do zvukového výstupu vybraného v **Nastavení** –
    OBS ho zachytí stejně jako ostatní zvuk z počítače.
