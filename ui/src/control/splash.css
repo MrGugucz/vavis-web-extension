@@ -1,0 +1,68 @@
+/* Úvodní animace při spuštění (převzato z vavis-splash.html, jen část „splash“). */
+.vsplash {
+  --mw: clamp(58px, 13vmin, 96px);
+  --bg: #0b0f19;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  overflow: hidden;
+  transform-origin: 50% 50%;
+  will-change: opacity, transform;
+  contain: strict;
+  font-family: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.vsplash *,
+.vsplash *::before,
+.vsplash *::after { box-sizing: border-box; }
+.vsplash::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+  background: radial-gradient(closest-side at 50% 47%, rgba(99, 102, 241, 0.1), rgba(34, 211, 238, 0.03) 46%, transparent 78%);
+}
+.vsplash .stack { position: relative; display: flex; flex-direction: column; align-items: center; }
+.vsplash .mark { position: relative; width: var(--mw); height: calc(var(--mw) * 0.8333); will-change: transform; }
+.vsplash .mark svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; shape-rendering: geometricPrecision; }
+.vsplash .halo,
+.vsplash .ring { position: absolute; left: 50%; top: 53%; border-radius: 50%; pointer-events: none; opacity: 0; will-change: opacity, transform; }
+.vsplash .halo {
+  width: calc(var(--mw) * 3.4); height: calc(var(--mw) * 3.4);
+  margin: calc(var(--mw) * -1.7) 0 0 calc(var(--mw) * -1.7);
+  background: radial-gradient(closest-side, rgba(99, 102, 241, 0.32), rgba(34, 211, 238, 0.11) 48%, transparent 100%);
+}
+.vsplash .ring {
+  width: calc(var(--mw) * 4.4); height: calc(var(--mw) * 4.4);
+  margin: calc(var(--mw) * -2.2) 0 0 calc(var(--mw) * -2.2);
+  border: 1px solid rgba(34, 211, 238, 0.5);
+  box-shadow: 0 0 28px rgba(99, 102, 241, 0.22), inset 0 0 28px rgba(34, 211, 238, 0.1);
+  transform: scale(0.32);
+}
+.vsplash .v-stroke { fill: none; stroke-dasharray: 200; stroke-dashoffset: 200; }
+.vsplash .v-glow { opacity: 0; }
+.vsplash .word {
+  margin-top: calc(var(--mw) * 0.36);
+  font-size: clamp(26px, 6.6vmin, 46px); font-weight: 600; line-height: 1;
+  letter-spacing: 0.38em; padding-left: 0.38em;
+  color: #f8fafc; opacity: 0; will-change: opacity, transform;
+}
+.vsplash .sub {
+  margin-top: clamp(10px, 1.9vmin, 15px);
+  font-size: clamp(9.5px, 1.55vmin, 11.5px); font-weight: 500; line-height: 1.2;
+  letter-spacing: 0.36em; padding-left: 0.36em; white-space: nowrap;
+  color: #94a3b8; opacity: 0; will-change: opacity, transform;
+}
+.vsplash .bar {
+  margin-top: calc(var(--mw) * 0.38);
+  width: clamp(96px, 20vmin, 148px); height: 2px; border-radius: 2px;
+  background: rgba(148, 163, 184, 0.12); overflow: hidden; opacity: 0;
+}
+.vsplash .bar i {
+  display: block; height: 100%;
+  background: linear-gradient(90deg, #22d3ee, #6366f1);
+  transform: scaleX(0); transform-origin: 0 50%; will-change: transform;
+}

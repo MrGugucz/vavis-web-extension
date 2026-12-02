@@ -11,6 +11,7 @@ import { ShareView } from "@/control/ShareView";
 import { RailDriverView } from "@/control/RailDriverView";
 import { SettingsView } from "@/control/SettingsView";
 import { Dock } from "@/control/Dock";
+import { Splash } from "@/control/Splash";
 import { cx } from "@/control/ui";
 
 type View = "ride" | "messages" | "share" | "raildriver" | "settings";
@@ -43,6 +44,7 @@ function NavButton({ v, active, onClick }: { v: { id: View; label: string; icon:
 
 export function AppPage() {
   const [view, setView] = useState<View>("ride");
+  const [splash, setSplash] = useState(true);
   useEffect(() => connectVavis(), []);
 
   const settings = { id: "settings" as View, label: "Nastavení", icon: <SettingsIcon /> };
@@ -79,6 +81,7 @@ export function AppPage() {
       <footer className="border-t border-c-line bg-c-panel px-4 pt-3 pb-4">
         <Dock onOpenMessages={() => setView("messages")} />
       </footer>
+      {splash && <Splash onDone={() => setSplash(false)} />}
     </div>
   );
 }
