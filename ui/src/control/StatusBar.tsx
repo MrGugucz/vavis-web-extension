@@ -1,0 +1,58 @@
+// Stavový řádek: vlak, zpoždění a připojení (VAVIS.exe, RailDriver, zařízení) – vždy na očích.
+import { useVavis } from "@/lib/vavis/store";
+import { lineLabel } from "@/lib/vavis/format";
+import { Dot } from "./ui";
+import { phaseLabel } from "./labels";
+
+export function StatusBar() {
+  const s = useVavis();
+  const delay = Math.round(s.delayMin);
+  const route = s.route;
+
+  const vavis =
+    s.source !== "hybrid"
+      ? { tone: "off" as const, text: "VAVIS.exe nepoužit (simulace)" }
+      : s.wsStatus === "connected"
+        ? { tone: "ok" as const, text: "VAVIS.exe připojen" }
+        : s.wsStatus === "connecting"
+          ? { tone: "warn" as const, text: "VAVIS.exe: připojuji…" }
+          : { tone: "bad" as const, text: "VAVIS.exe nedostupný" };
+
+  const rd = s.raildriver;
+  const rail = !rd.loaded
+    ? { tone: "bad" as const, text: "RailDriver: DLL nenalezena" }
+    : rd.lastValue && !s.liveStale
+      ? { tone: "ok" as const, text: `RailDriver ${Math.round(rd.lastValue.speedKmh ?? 0)} km/h` }
+      : { tone: "warn" as const, text: "RailDriver čeká na hru" };
+
+  return (
+    <div className="flex items-center gap-5 min-h-8 text-[13px] text-c-muted">
+      {route ? (
+        <span className="flex items-baseline gap-3 min-w-0">
+          <b className="text-[16px] font-semibold text-c-text truncate">
+            {lineLabel(route.category, route.number)} {route.name}
+          </b>
+          <span className="tnum whitespace-nowrap">
+            {phaseLabel(s.phase)}
+            {delay >= 1 ? <span className="text-c-bad"> · zpoždění {delay} min</span> : null}
+          </span>
+        </span>
+      ) : (
+        <b className="text-[16px] font-semibold text-c-text">{s.dataLoaded ? "Žádný vlak – vyberte vpravo" : "Načítám data VAVIS…"}</b>
+      )}
+      <span className="flex-1" />
+      <span className="flex items-center gap-2 whitespace-nowrap" title={s.wsUrl}>
+        <Dot tone={vavis.tone} />
+        {vavis.text}
+      </span>
+      <span className="flex items-center gap-2 whitespace-nowrap" title={rd.error ?? rd.dllPath ?? ""}>
+        <Dot tone={rail.tone} />
+        {rail.text}
+      </span>
+      <span className="flex items-center gap-2 whitespace-nowrap">
+        <Dot tone={s.link === "open" ? (s.clients > 0 ? "ok" : "off") : "bad"} />
+        {s.link === "open" ? `${s.clients} ${s.clients === 1 ? "zařízení" : "zařízení"}` : "jádro nedostupné"}
+      </span>
+    </div>
+  );
+}

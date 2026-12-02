@@ -30,3 +30,43 @@ body,
   margin: 0;
   height: 100%;
 }
+
+/* --- ovládání (okno aplikace); panel v src/display má vlastní barvy --- */
+@theme {
+  --color-c-bg: #0b1220;
+  --color-c-panel: #111a2c;
+  --color-c-raised: #17223a;
+  --color-c-line: #24314d;
+  --color-c-hover: #39507c;
+  --color-c-text: #e6ecf7;
+  --color-c-muted: #9aa8c3;
+  --color-c-accent: #009fda;
+  --color-c-accent-ink: #00243a;
+  --color-c-on: #0f3550;
+  --color-c-ok: #3fbf6a;
+  --color-c-warn: #e8a33d;
+  --color-c-bad: #ff5a5f;
+}
+
+.ctl {
+  font: 14px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: var(--color-c-text);
+  background: var(--color-c-bg);
+  color-scheme: dark;
+}
+.ctl ::selection { background: var(--color-c-accent); color: var(--color-c-accent-ink); }
+.ctl :focus-visible { outline: 2px solid var(--color-c-accent); outline-offset: 1px; }
+.ctl ::-webkit-scrollbar { width: 10px; height: 10px; }
+.ctl ::-webkit-scrollbar-thumb { background: var(--color-c-line); border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
+.ctl ::-webkit-scrollbar-track { background: transparent; }
+.ctl input, .ctl select, .ctl textarea {
+  background: var(--color-c-raised);
+  border: 1px solid var(--color-c-line);
+  border-radius: 7px;
+  padding: 7px 10px;
+  color: inherit;
+  font: inherit;
+  min-width: 0;
+}
+.ctl input:disabled, .ctl select:disabled { opacity: .45; }
+.tnum { font-variant-numeric: tabular-nums; }

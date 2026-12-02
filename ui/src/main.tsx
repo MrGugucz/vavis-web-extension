@@ -4,7 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import "./index.css";
 import { ObsPage } from "./pages/ObsPage";
 import { PanelPage } from "./pages/PanelPage";
-import { ControlPage } from "./pages/ControlPage";
+import { AppPage } from "./pages/AppPage";
 import { isTauri } from "./lib/vavis/actions";
 
 createRoot(document.getElementById("root")!).render(
@@ -13,7 +13,7 @@ createRoot(document.getElementById("root")!).render(
       <Routes>
         <Route path="/obs" element={<ObsPage />} />
         <Route path="/panel" element={<PanelPage />} />
-        <Route path="*" element={isTauri() ? <ControlPage /> : <Navigate to="/panel" replace />} />
+        <Route path="*" element={isTauri() ? <AppPage /> : <Navigate to="/panel" replace />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,

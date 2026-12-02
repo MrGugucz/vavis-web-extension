@@ -1,0 +1,84 @@
+// Okno aplikace – rozložení B: lišta pohledů vlevo, náhled uprostřed, obsah pohledu vpravo, dok F1–F6 dole.
+import { useEffect, useState, type ReactNode } from "react";
+import { Gauge, MessageSquare, QrCode, Settings as SettingsIcon, TrainFront } from "lucide-react";
+import { VavisPanel } from "@/display/VavisPanel";
+import { connectVavis } from "@/lib/vavis/socket";
+import { StatusBar } from "@/control/StatusBar";
+import { RideControls } from "@/control/RideControls";
+import { RideView } from "@/control/RideView";
+import { MessagesView } from "@/control/MessagesView";
+import { ShareView } from "@/control/ShareView";
+import { RailDriverView } from "@/control/RailDriverView";
+import { SettingsView } from "@/control/SettingsView";
+import { Dock } from "@/control/Dock";
+import { cx } from "@/control/ui";
+
+type View = "ride" | "messages" | "share" | "raildriver" | "settings";
+
+const VIEWS: { id: View; label: string; icon: ReactNode }[] = [
+  { id: "ride", label: "Jízda", icon: <TrainFront /> },
+  { id: "messages", label: "Zprávy", icon: <MessageSquare /> },
+  { id: "share", label: "Sdílení", icon: <QrCode /> },
+  { id: "raildriver", label: "RailDriver", icon: <Gauge /> },
+];
+
+function NavButton({ v, active, onClick }: { v: { id: View; label: string; icon: ReactNode }; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      title={v.label}
+      aria-label={v.label}
+      aria-current={active ? "page" : undefined}
+      onClick={onClick}
+      className={cx(
+        "flex w-14 flex-col items-center gap-1 rounded-[10px] py-2 text-[11px] transition-colors duration-150 cursor-pointer [&_svg]:size-5",
+        active ? "bg-c-raised text-c-accent" : "text-c-muted hover:text-c-text",
+      )}
+    >
+      {v.icon}
+      {v.label}
+    </button>
+  );
+}
+
+export function AppPage() {
+  const [view, setView] = useState<View>("ride");
+  useEffect(() => connectVavis(), []);
+
+  const settings = { id: "settings" as View, label: "Nastavení", icon: <SettingsIcon /> };
+
+  return (
+    <div className="ctl grid h-full grid-cols-[72px_1fr] grid-rows-[1fr_auto] overflow-hidden">
+      <nav className="row-span-2 flex flex-col items-center gap-1.5 border-r border-c-line bg-c-panel py-3">
+        {VIEWS.map((v) => (
+          <NavButton key={v.id} v={v} active={view === v.id} onClick={() => setView(v.id)} />
+        ))}
+        <span className="flex-1" />
+        <NavButton v={settings} active={view === "settings"} onClick={() => setView("settings")} />
+      </nav>
+
+      <main className="grid min-h-0 grid-cols-[1fr_380px] gap-4 p-4">
+        <section className="flex min-h-0 min-w-0 flex-col gap-3">
+          <StatusBar />
+          <div className="min-h-0 flex-1 flex items-start justify-center">
+            <div className="aspect-video h-full max-w-full overflow-hidden rounded-[10px] border border-c-line bg-black">
+              <VavisPanel fit="contain" />
+            </div>
+          </div>
+          <RideControls />
+        </section>
+        <aside className="min-h-0 overflow-auto rounded-[10px] border border-c-line bg-c-panel">
+          {view === "ride" && <RideView />}
+          {view === "messages" && <MessagesView />}
+          {view === "share" && <ShareView />}
+          {view === "raildriver" && <RailDriverView />}
+          {view === "settings" && <SettingsView />}
+        </aside>
+      </main>
+
+      <footer className="border-t border-c-line bg-c-panel px-4 pt-3 pb-4">
+        <Dock onOpenMessages={() => setView("messages")} />
+      </footer>
+    </div>
+  );
+}

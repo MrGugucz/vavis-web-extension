@@ -50,6 +50,8 @@ export interface NetworkInfo {
   obsUrl: string;
   panelUrl: string;
   qrSvg: string;
+  serverError: string | null;
+  vavisDir: string | null;
 }
 
 export interface Settings {
