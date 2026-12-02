@@ -1,0 +1,64 @@
+use std::path::PathBuf;
+use std::time::Duration;
+use vavis_web_extension::engine::runtime::Engine;
+use vavis_web_extension::raildriver::*;
+
+fn s(v: &[&str]) -> Vec<String> {
+    v.iter().map(|x| x.to_string()).collect()
+}
+
+#[test]
+fn controller_list_split_trim() {
+    assert_eq!(parse_controller_list("A::B:: ::C"), s(&["A", "B", "C"]));
+    assert!(parse_controller_list("").is_empty());
+}
+
+#[test]
+fn speed_controller_priority() {
+    assert_eq!(pick_speed_controller(&s(&["Throttle", "SpeedometerKPH"])), Some((1, true)));
+    assert_eq!(pick_speed_controller(&s(&["SpeedometerKPH", "SpeedometerMPH"])), Some((1, false)));
+    assert_eq!(pick_speed_controller(&s(&["Speedometer_km/h"])), Some((0, true)));
+    assert_eq!(pick_speed_controller(&s(&["speedometer"])), Some((0, false)));
+    assert_eq!(pick_speed_controller(&s(&["Throttle"])), None);
+}
+
+#[test]
+fn telemetry_normalization() {
+    assert_eq!(normalize_telemetry(-99.0, -99.0, None, 1), None);
+    let t = normalize_telemetry(0.0, 0.0, Some((50.0, false)), 1).unwrap();
+    assert!(t.lat.is_none() && t.lon.is_none());
+    assert!((t.speed_kmh.unwrap() - 80.4672).abs() < 0.01);
+    assert_eq!(t.speed_mph, Some(50.0));
+    let g = normalize_telemetry(50.08, 14.43, Some((-99.0, false)), 1).unwrap();
+    assert!((g.lat.unwrap() - 50.08).abs() < 1e-4);
+    assert!(g.speed_kmh.is_none());
+    let k = normalize_telemetry(-99.0, -99.0, Some((72.0, true)), 1).unwrap();
+    assert_eq!(k.speed_kmh, Some(72.0));
+    assert_eq!(k.speed_mph, None);
+}
+
+#[test]
+fn candidates_end_with_dll_name() {
+    let c = find_dll_candidates();
+    assert!(!c.is_empty());
+    assert!(c.iter().all(|p| p.ends_with("RailWorks/plugins/RailDriver64.dll")));
+}
+
+#[tokio::test]
+async fn missing_dll_reports_error_without_panic() {
+    let h = Engine::spawn(None);
+    let mut rx = h.snapshots.clone();
+    let _rd = RailDriver::spawn(Some(PathBuf::from("Z:/neexistuje/RailDriver64.dll")), h.clone());
+    tokio::time::timeout(Duration::from_secs(3), async {
+        loop {
+            rx.changed().await.unwrap();
+            let v: serde_json::Value = serde_json::from_str(&rx.borrow_and_update()).unwrap();
+            if v["raildriver"]["error"].is_string() {
+                assert_eq!(v["raildriver"]["loaded"], false);
+                break;
+            }
+        }
+    })
+    .await
+    .expect("stav s chybou");
+}
