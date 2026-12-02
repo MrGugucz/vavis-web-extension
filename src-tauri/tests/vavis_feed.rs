@@ -69,3 +69,15 @@ async fn ws_feed_reaches_engine_and_reconnects() {
     wait_for(&h, 3, "disconnected", |v| v["wsStatus"] == "disconnected").await;
     tokio::time::timeout(Duration::from_millis(5_500), conn_rx.recv()).await.expect("nový pokus do 5,5 s");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn traindata_path_set_later_is_used() {
+    // VAVIS.exe neběží (port zavřený) a složka VAVIS se vybere až v Nastavení
+    let port = { std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port() };
+    let h = Engine::spawn(None);
+    h.send(EngineMsg::Action(Action::SetSource { value: DataSource::Hybrid }));
+    let feed = VavisFeed::spawn(format!("ws://127.0.0.1:{port}/ws"), None, h.clone());
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    feed.set_traindata_path(Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/traindata.xml")));
+    wait_for(&h, 2, "vlak 879 ze záložního souboru", |v| v["route"]["number"] == "879").await;
+}

@@ -20,6 +20,7 @@ pub struct AppState {
     pub data: Arc<Mutex<Option<Arc<VavisData>>>>,
     pub feed: FeedHandle,
     pub raildriver: RailDriverHandle,
+    pub vavis_dir: tokio::sync::watch::Sender<Option<PathBuf>>,
     pub port: Option<u16>,
     pub server_error: Option<String>,
 }
@@ -81,9 +82,8 @@ pub fn start() -> AppState {
     engine.send(EngineMsg::Action(Action::SetGpsPredict { value: settings.gps_predict }));
     let feed = VavisFeed::spawn(settings.ws_url.clone(), traindata_path(&vavis), engine.clone());
     let raildriver = RailDriver::spawn(settings.dll_path.clone(), engine.clone());
-    if let Some(d) = &vavis {
-        spawn_announce_service(d.clone(), engine.clone(), settings.audio_device.clone());
-    }
+    let (vavis_dir, dir_rx) = tokio::sync::watch::channel(vavis.clone());
+    spawn_announce_service(dir_rx, engine.clone(), settings.audio_device.clone());
 
     // efekty jádra, které patří jinam (změna adresy feedu)
     let mut fx = engine.subscribe_effects();
@@ -112,7 +112,7 @@ pub fn start() -> AppState {
         Err(e) => (None, Some(format!("Žádný volný port od {}: {e}", settings.port))),
     };
 
-    AppState { engine, settings: Mutex::new(settings), data, feed, raildriver, port, server_error }
+    AppState { engine, settings: Mutex::new(settings), data, feed, raildriver, vavis_dir, port, server_error }
 }
 
 // ---------- příkazy pro okno ----------
@@ -154,7 +154,11 @@ pub fn save_settings(state: St, settings: Settings) -> Result<(), String> {
         state.raildriver.set_path(settings.dll_path.clone());
     }
     if settings.vavis_dir != old.vavis_dir {
-        if let Some(d) = resolve_vavis_dir(&settings) {
+        let dir = resolve_vavis_dir(&settings);
+        // hlášení i záložní soubor feedu musí jít z nové složky, nejen data
+        state.vavis_dir.send_replace(dir.clone());
+        state.feed.set_traindata_path(traindata_path(&dir));
+        if let Some(d) = dir {
             load_data_async(d, state.engine.clone(), state.data.clone());
         }
     }

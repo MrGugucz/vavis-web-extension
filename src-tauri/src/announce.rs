@@ -1,7 +1,7 @@
 //! Hlášení „Příští stanice …, zastavíme.“ přehrávané z RawBank originálního VAVIS.
 //! Skladba podle `VAVIS/Data/Announcements.cs` (větev `variant == "zastavime"`).
 use crate::engine::runtime::{EngineHandle, EngineMsg};
-use crate::engine::state::{AnnounceStatus, Effect};
+use crate::engine::state::{AnnounceRequest, AnnounceStatus, Effect};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc, Mutex};
@@ -252,7 +252,18 @@ impl Announcer {
 }
 
 /// Vyřizuje efekty `Announce` z jádra: složí hlášení z RawBank a přehraje ho.
-pub fn spawn_announce_service(vavis_dir: PathBuf, engine: EngineHandle, output_device: Option<String>) -> Arc<AnnouncerHandle> {
+/// Soubory hlášení pro požadavek; složka VAVIS se čte až v okamžiku hlášení (může se změnit v Nastavení).
+pub fn announcement_files(vavis_dir: Option<&Path>, req: &AnnounceRequest) -> Result<Vec<PathBuf>, String> {
+    let dir = vavis_dir.ok_or_else(|| "Složka VAVIS není nastavena (Nastavení → Složka VAVIS)".to_string())?;
+    let cfg = VavisConfig::load(dir).map_err(|e| e.to_string())?;
+    compose_zastavime(&cfg, &dir.join("RawBank"), &req.sr70, &req.category).map_err(|e| e.to_string())
+}
+
+pub fn spawn_announce_service(
+    vavis_dir: tokio::sync::watch::Receiver<Option<PathBuf>>,
+    engine: EngineHandle,
+    output_device: Option<String>,
+) -> Arc<AnnouncerHandle> {
     let player = Arc::new(Announcer::spawn(output_device, Some(engine.clone())));
     let p = player.clone();
     let mut fx = engine.subscribe_effects();
@@ -262,12 +273,16 @@ pub fn spawn_announce_service(vavis_dir: PathBuf, engine: EngineHandle, output_d
             c => Err(c),
         }) {
             let Effect::Announce(req) = e else { continue };
-            let res = VavisConfig::load(&vavis_dir).and_then(|cfg| compose_zastavime(&cfg, &vavis_dir.join("RawBank"), &req.sr70, &req.category));
+            let dir = vavis_dir.borrow().clone();
+            let r = req.clone();
+            let res = tokio::task::spawn_blocking(move || announcement_files(dir.as_deref(), &r))
+                .await
+                .unwrap_or_else(|e| Err(e.to_string()));
             match res {
                 Ok(files) => p.play_station(req.station_name, files),
                 Err(err) => engine.send(EngineMsg::AnnounceStatus(AnnounceStatus {
                     playing: false,
-                    last_error: Some(err.to_string()),
+                    last_error: Some(err),
                     last_station: Some(req.station_name),
                 })),
             }

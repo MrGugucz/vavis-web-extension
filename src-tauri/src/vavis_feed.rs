@@ -23,11 +23,17 @@ pub fn accept_fallback(ws_got_train: bool, current_route_key: Option<&str>, feed
 #[derive(Clone)]
 pub struct FeedHandle {
     url: watch::Sender<String>,
+    traindata: watch::Sender<Option<PathBuf>>,
 }
 
 impl FeedHandle {
     pub fn set_url(&self, url: String) {
         self.url.send_replace(url);
+    }
+
+    /// Nová cesta k záložnímu `traindata.xml` (po změně složky VAVIS v Nastavení).
+    pub fn set_traindata_path(&self, path: Option<PathBuf>) {
+        self.traindata.send_replace(path);
     }
 }
 
@@ -50,6 +56,7 @@ async fn read_fallback(path: &Option<PathBuf>, ws_got_train: bool, engine: &Engi
 impl VavisFeed {
     pub fn spawn(ws_url: String, traindata_path: Option<PathBuf>, engine: EngineHandle) -> FeedHandle {
         let (url_tx, mut url_rx) = watch::channel(ws_url);
+        let (td_tx, mut td_rx) = watch::channel(traindata_path);
         tokio::spawn(async move {
             let mut ws_got_train = false;
             loop {
@@ -91,13 +98,15 @@ impl VavisFeed {
                     continue;
                 }
                 // čekání na nový pokus; mezitím záložní soubor
-                read_fallback(&traindata_path, ws_got_train, &engine).await;
+                let td = td_rx.borrow_and_update().clone();
+                read_fallback(&td, ws_got_train, &engine).await;
                 tokio::select! {
                     _ = tokio::time::sleep(Duration::from_millis(RECONNECT_MS)) => {}
+                    _ = td_rx.changed() => {}
                     r = url_rx.changed() => { if r.is_err() { return; } }
                 }
             }
         });
-        FeedHandle { url: url_tx }
+        FeedHandle { url: url_tx, traindata: td_tx }
     }
 }

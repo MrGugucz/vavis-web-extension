@@ -164,3 +164,12 @@ fn restart_of_same_route_announces_again() {
     let fx = s.apply(Action::SetRequestPressed { value: true }, None, now);
     assert!(matches!(fx.as_slice(), [Effect::Announce(_)]), "po restartu jízdy má hlášení zaznít znovu: {fx:?}");
 }
+
+#[test]
+fn announcement_without_vavis_dir_is_clear_error() {
+    let req = AnnounceRequest { sr70: "5100007".into(), station_name: "X".into(), category: "Os".into() };
+    let err = announcement_files(None, &req).unwrap_err();
+    assert!(err.contains("Složka VAVIS"), "{err}");
+    let (d, _cfg, _rb) = setup();
+    assert_eq!(announcement_files(Some(d.path()), &req).unwrap().len(), 4);
+}
