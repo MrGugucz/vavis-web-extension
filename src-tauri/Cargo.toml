@@ -26,9 +26,11 @@ tauri-plugin-log = "2"
 regex = "1.13.2"
 anyhow = "1.0.105"
 roxmltree = "0.21.2"
-tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "fs"] }
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 libloading = "0.9.1"
+tokio-tungstenite = "0.30.0"
+futures-util = "0.3.34"
 
 [profile.dev]
 opt-level = 1

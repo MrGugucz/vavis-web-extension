@@ -97,6 +97,8 @@ impl Ctx {
                 let fx = self.state.apply(a, self.data.as_deref(), now);
                 self.emit(fx);
             }
+            // feed z VAVIS.exe platí jen v hybridním režimu (jako ve vavis2.3)
+            EngineMsg::Feed(_) if self.state.source != DataSource::Hybrid => {}
             EngineMsg::Feed(f) => {
                 let sr: Vec<String> = f.route.iter().map(|s| s.sr70.clone()).collect();
                 let meta = self.data.as_ref().map(|d| d.stations_meta(&sr)).unwrap_or_default();
