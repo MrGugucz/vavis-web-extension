@@ -1,6 +1,6 @@
 //! Běh jádra: jedna smyčka (250 ms), která drží stav a rozesílá snímky všem stránkám.
 use super::snapshot::snapshot_value;
-use super::state::{Action, DataSource, Effect, VavisState, WsStatus};
+use super::state::{Action, AnnounceStatus, DataSource, Effect, VavisState, WsStatus};
 use crate::data::VavisData;
 use crate::feed::ParsedFeed;
 use crate::model::{LiveTelemetry, Now};
@@ -33,6 +33,7 @@ pub enum EngineMsg {
     RailDriverStatus(RailDriverStatus),
     ClientCount(usize),
     SetData(Arc<VavisData>),
+    AnnounceStatus(AnnounceStatus),
 }
 
 #[derive(Clone)]
@@ -113,6 +114,7 @@ impl Ctx {
             EngineMsg::RailDriverStatus(s) => self.raildriver = s,
             EngineMsg::ClientCount(n) => self.clients = n,
             EngineMsg::SetData(d) => self.data = Some(d),
+            EngineMsg::AnnounceStatus(a) => self.state.announce = a,
         }
     }
 

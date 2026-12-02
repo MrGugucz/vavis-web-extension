@@ -274,8 +274,9 @@ impl VavisState {
             Action::ApplyDelay { min } => self.sim = set_delay(&self.sim, min.max(0.0)),
             Action::SetRequestOverride { value } => self.sim.request_override = value,
             Action::SetRequestPressed { value } => {
+                let prev = self.sim.request_pressed;
                 self.sim.request_pressed = value;
-                fx.extend(self.auto_announce_effect(true));
+                fx.extend(self.auto_announce_effect(prev));
             }
             Action::SetWaiting { value } => self.waiting = value,
             Action::SetWcBroken { value } => self.wc_broken = value,
@@ -341,9 +342,16 @@ impl VavisState {
         Some(AnnounceRequest { sr70: stop.sr70.clone(), station_name: stop.name.clone(), category: route.category.clone() })
     }
 
-    /// Automatické hlášení po stisku signalizace – jednou na stanici (pravidlo doplní Task 9).
-    pub fn auto_announce_effect(&mut self, _pressed_edge: bool) -> Option<Effect> {
-        None
+    /// Automatické hlášení po stisku signalizace – jen hrana false→true, jednou na stanici.
+    pub fn auto_announce_effect(&mut self, prev_pressed: bool) -> Option<Effect> {
+        let req = self.zastavime_request()?;
+        let route = self.sim.route.as_ref()?;
+        let key = format!("{}|{}", self.route_key.clone().unwrap_or_else(|| route.number.clone()), self.sim.current);
+        if !crate::announce::should_auto_announce(prev_pressed, self.sim.request_pressed, &key, &self.auto_announced) {
+            return None;
+        }
+        self.auto_announced.insert(key);
+        Some(Effect::Announce(req))
     }
 
     fn jump_to_station(&mut self, index: usize) {
@@ -623,9 +631,7 @@ impl VavisState {
         self.sim.request_pressed = feed.request_pressed;
         self.feed_updated_at = Some(now.epoch_ms);
         let mut fx = Vec::new();
-        if !was_pressed && feed.request_pressed {
-            fx.extend(self.auto_announce_effect(true));
-        }
+        fx.extend(self.auto_announce_effect(was_pressed));
         fx
     }
 
