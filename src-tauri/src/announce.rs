@@ -333,7 +333,12 @@ impl Announcer {
 pub fn announcement_files(vavis_dir: Option<&Path>, req: &AnnounceRequest, voice: &AnnounceVoice) -> Result<Vec<PathBuf>, String> {
     let dir = vavis_dir.ok_or_else(|| "Složka VAVIS není nastavena (Nastavení → Složka VAVIS)".to_string())?;
     let cfg = VavisConfig::load(dir).map_err(|e| e.to_string())?;
-    compose_zastavime(&cfg, &dir.join("RawBank"), &req.sr70, &req.category, voice).map_err(|e| e.to_string())
+    let rawbank = dir.join("RawBank");
+    match &req.operative {
+        Some(op) => compose_operative(&cfg, &rawbank, &op.kind, op.reason.as_deref(), voice),
+        None => compose_zastavime(&cfg, &rawbank, &req.sr70, &req.category, voice),
+    }
+    .map_err(|e| e.to_string())
 }
 
 /// Data jízdního řádu sdílená s aplikací (načítají se na pozadí, po změně složky VAVIS se vymění).
@@ -374,4 +379,82 @@ pub fn spawn_announce_service(
         }
     });
     player
+}
+
+/// Operativní hlášení převzatá z `Announcements.cs` (`[OperativniHlaseni]` bez výběru stanic).
+/// `id` posílá okno aplikace; `reason` = hlášení potřebuje důvod z Parameters.json.
+pub struct OperativeKind {
+    pub id: &'static str,
+    pub reason: Option<&'static str>,
+    pub gong: bool,
+    cz: &'static [&'static str],
+    gb: &'static [&'static str],
+}
+
+/// `{reason}` v seznamu = soubor důvodu (`DZ1/…`, `DZ2/…` podle jména složky před ním).
+pub const OPERATIVE_KINDS: [OperativeKind; 7] = [
+    OperativeKind { id: "nevystupovat", reason: Some("DZ2"), gong: false, cz: &["Slova/vctvmzzd", "{reason}", "Slova/pvazvn", "Slova/dzp"], gb: &["Slova/lagttsdt", "{reason}", "Slova/pdnltt"] },
+    OperativeKind { id: "ukonceni", reason: None, gong: false, cz: &["Slova/vcvvtsmkjpvdzp"], gb: &["Slova/lagtteth", "Slova/pltt"] },
+    OperativeKind { id: "posun", reason: None, gong: false, cz: &["Slova/vcppsssbppvazvndzp"], gb: &["Slova/lagap", "Slova/ttwbs", "Slova/pdnltt"] },
+    OperativeKind { id: "nad", reason: None, gong: false, cz: &["Slova/vcvvtsmkjppnnaddzp"], gb: &["Slova/ttth", "Slova/pctsb"] },
+    OperativeKind { id: "nahradni", reason: None, gong: false, cz: &["Slova/vcvvtsmkjppnnvsdzp"], gb: &["Slova/dp", "Slova/ttth", "Slova/pctst"] },
+    OperativeKind { id: "omluva", reason: Some("DZ1"), gong: true, cz: &["{reason}"], gb: &[] },
+    OperativeKind { id: "minibar", reason: None, gong: false, cz: &["Slova/Minibar"], gb: &["Slova/Minibar"] },
+];
+
+pub fn operative_kind(id: &str) -> Option<&'static OperativeKind> {
+    OPERATIVE_KINDS.iter().find(|k| k.id == id)
+}
+
+/// Soubory operativního hlášení ve všech jazycích vlaku (jako `compose_zastavime`: česká část povinná,
+/// cizí jazyk bez složky nebo nahrávky se vynechá).
+pub fn compose_operative(cfg: &VavisConfig, rawbank: &Path, kind_id: &str, reason: Option<&str>, voice: &AnnounceVoice) -> Result<Vec<PathBuf>, AnnounceError> {
+    let kind = operative_kind(kind_id).ok_or_else(|| AnnounceError::Config(format!("neznámé hlášení {kind_id}")))?;
+    let vehicles = cfg.selected_vehicles()?;
+    let reason_part = match (kind.reason, reason.map(str::trim).filter(|r| !r.is_empty())) {
+        (Some(folder), Some(r)) => Some(format!("{folder}/{r}")),
+        (Some(_), None) => return Err(AnnounceError::Config("hlášení potřebuje důvod".into())),
+        (None, _) => None,
+    };
+    let languages: Vec<String> = if voice.languages.is_empty() {
+        vec![if cfg.default_language.is_empty() { "CZ".to_string() } else { cfg.default_language.clone() }]
+    } else {
+        voice.languages.iter().map(|l| l.trim().to_uppercase()).collect()
+    };
+    let mut out = Vec::new();
+    for lang in &languages {
+        let template = match lang.as_str() {
+            "CZ" => kind.cz,
+            "GB" => kind.gb,
+            _ => continue,
+        };
+        if template.is_empty() {
+            continue;
+        }
+        let Some(folder) = lang_folder(&vehicles, lang) else { continue };
+        let mut parts: Vec<String> = Vec::new();
+        if kind.gong && lang == "CZ" {
+            parts.push(format!("Znelky/{}", pick_gong(&vehicles, "", &voice.gong)));
+        }
+        parts.extend(template.iter().map(|p| if *p == "{reason}" { reason_part.clone().unwrap_or_default() } else { p.to_string() }));
+        let files = mp3s(&rawbank.join(folder), &parts);
+        if let Some(missing) = files.iter().find(|p| !p.exists()) {
+            if lang == "CZ" {
+                return Err(AnnounceError::MissingFile(missing.clone()));
+            }
+            continue;
+        }
+        out.extend(files);
+    }
+    if out.is_empty() {
+        return Err(AnnounceError::NoLanguageFolder(languages));
+    }
+    Ok(out)
+}
+
+/// Důvody, pro které má česká složka soupravy nahrávku daného hlášení (ostatní se v okně nenabízí).
+pub fn operative_reasons(cfg: &VavisConfig, rawbank: &Path, kind_id: &str, reasons: &[String]) -> Vec<String> {
+    let Some(folder) = operative_kind(kind_id).and_then(|k| k.reason) else { return Vec::new() };
+    let Some(cz) = cfg.selected_vehicles().ok().and_then(|v| lang_folder(&v, "CZ").map(String::from)) else { return Vec::new() };
+    reasons.iter().filter(|r| rawbank.join(&cz).join(folder).join(format!("{r}.mp3")).exists()).cloned().collect()
 }

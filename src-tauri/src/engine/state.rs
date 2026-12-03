@@ -84,6 +84,15 @@ pub struct AnnounceRequest {
     /// Číslo vlaku a varianta – podle nich se v TimeTable.xml dohledají jazyky a znělka.
     pub train_number: String,
     pub variant_id: String,
+    /// Operativní hlášení (druh z `announce::OPERATIVE_KINDS`) místo „zastavíme“.
+    pub operative: Option<OperativeAnnounce>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct OperativeAnnounce {
+    pub kind: String,
+    pub reason: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -118,6 +127,8 @@ pub enum Action {
     JumpToStation { index: usize },
     ForceDepart,
     PlayZastavime,
+    /// Operativní hlášení; `label` se ukáže ve stavu hlášení.
+    PlayOperative { kind: String, reason: Option<String>, label: String },
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -340,6 +351,17 @@ impl VavisState {
                     fx.push(Effect::Announce(req));
                 }
             }
+            Action::PlayOperative { kind, reason, label } => {
+                let route = self.sim.route.as_ref();
+                fx.push(Effect::Announce(AnnounceRequest {
+                    sr70: route.and_then(|r| r.stops.get(self.sim.current)).map(|s| s.sr70.clone()).unwrap_or_default(),
+                    station_name: label,
+                    category: route.map(|r| r.category.clone()).unwrap_or_default(),
+                    train_number: route.map(|r| r.number.clone()).unwrap_or_default(),
+                    variant_id: route.map(|r| r.variant_id.clone()).unwrap_or_default(),
+                    operative: Some(OperativeAnnounce { kind, reason }),
+                }));
+            }
         }
         fx
     }
@@ -357,6 +379,7 @@ impl VavisState {
             category: route.category.clone(),
             train_number: route.number.clone(),
             variant_id: route.variant_id.clone(),
+            operative: None,
         })
     }
 

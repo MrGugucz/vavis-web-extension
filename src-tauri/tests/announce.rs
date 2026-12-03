@@ -173,6 +173,7 @@ fn announcement_without_vavis_dir_is_clear_error() {
         category: "Os".into(),
         train_number: "1".into(),
         variant_id: "1".into(),
+        operative: None,
     };
     let voice = AnnounceVoice::default();
     let err = announcement_files(None, &req, &voice).unwrap_err();
@@ -295,4 +296,50 @@ fn default_language_from_config_when_timetable_has_none() {
     touch(&rb, &["GB2/Slova/tnsi", "GB2/R4/5100007"]);
     let v = compose_zastavime(&cfg, &rb, "5100007", "Os", &AnnounceVoice::default()).unwrap();
     assert_eq!(rel(&rb, &v)[0], "GB2/Slova/tnsi.mp3");
+}
+
+#[test]
+fn operative_stop_with_reason_in_czech_and_english() {
+    let (_d, cfg, rb) = setup();
+    touch(&rb, &["CZ3/Slova/vctvmzzd", "CZ3/DZ2/poruchy vozu", "CZ3/Slova/pvazvn", "CZ3/Slova/dzp", "GB2/Slova/lagttsdt", "GB2/DZ2/poruchy vozu", "GB2/Slova/pdnltt"]);
+    let v = compose_operative(&cfg, &rb, "nevystupovat", Some("poruchy vozu"), &voice(&["CZ", "GB"], "")).unwrap();
+    assert_eq!(
+        rel(&rb, &v),
+        ["CZ3/Slova/vctvmzzd.mp3", "CZ3/DZ2/poruchy vozu.mp3", "CZ3/Slova/pvazvn.mp3", "CZ3/Slova/dzp.mp3", "GB2/Slova/lagttsdt.mp3", "GB2/DZ2/poruchy vozu.mp3", "GB2/Slova/pdnltt.mp3"]
+    );
+}
+
+#[test]
+fn operative_apology_has_gong_and_needs_reason() {
+    let (_d, cfg, rb) = setup();
+    touch(&rb, &["CZ3/DZ1/poruchy vozu"]);
+    let v = compose_operative(&cfg, &rb, "omluva", Some("poruchy vozu"), &AnnounceVoice::default()).unwrap();
+    assert_eq!(rel(&rb, &v), ["CZ3/Znelky/gong.mp3", "CZ3/DZ1/poruchy vozu.mp3"]);
+    assert!(compose_operative(&cfg, &rb, "omluva", None, &AnnounceVoice::default()).is_err());
+    assert!(compose_operative(&cfg, &rb, "neexistuje", None, &AnnounceVoice::default()).is_err());
+}
+
+#[test]
+fn operative_reasons_only_with_recording() {
+    let (_d, cfg, rb) = setup();
+    touch(&rb, &["CZ3/DZ2/poruchy vozu"]);
+    let all = vec!["poruchy vozu".to_string(), "stávky železničářů".to_string()];
+    assert_eq!(operative_reasons(&cfg, &rb, "nevystupovat", &all), ["poruchy vozu"]);
+    assert!(operative_reasons(&cfg, &rb, "posun", &all).is_empty());
+}
+
+#[test]
+fn engine_play_operative_carries_route() {
+    let now = Now { epoch_ms: 0, day_sec: 8.0 * 3600.0 };
+    let mut s = VavisState::default();
+    s.start_route(line_route(false), 0.0);
+    let fx = s.apply(Action::PlayOperative { kind: "posun".into(), reason: None, label: "Posun".into() }, None, now);
+    match fx.as_slice() {
+        [Effect::Announce(r)] => {
+            assert_eq!(r.train_number, "1");
+            assert_eq!(r.operative.as_ref().unwrap().kind, "posun");
+            assert_eq!(r.station_name, "Posun");
+        }
+        other => panic!("{other:?}"),
+    }
 }

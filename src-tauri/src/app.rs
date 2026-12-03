@@ -135,6 +135,15 @@ pub fn get_reasons(state: St) -> Vec<String> {
     state.data.lock().unwrap().as_ref().map(|d| d.reasons()).unwrap_or_default()
 }
 
+/// Důvody z Parameters.json, pro které má souprava nahrávku daného operativního hlášení.
+#[tauri::command]
+pub fn get_operative_reasons(state: St, kind: String) -> Vec<String> {
+    let reasons = state.data.lock().unwrap().as_ref().map(|d| d.reasons()).unwrap_or_default();
+    let Some(dir) = state.vavis_dir.borrow().clone() else { return Vec::new() };
+    let Ok(cfg) = crate::announce::VavisConfig::load(&dir) else { return Vec::new() };
+    crate::announce::operative_reasons(&cfg, &dir.join("RawBank"), &kind, &reasons)
+}
+
 #[tauri::command]
 pub fn get_settings(state: St) -> Settings {
     state.settings.lock().unwrap().clone()

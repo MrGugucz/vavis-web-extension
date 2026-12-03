@@ -26,7 +26,8 @@ export type Action =
   | { type: "skip" }
   | { type: "jumpToStation"; index: number }
   | { type: "forceDepart" }
-  | { type: "playZastavime" };
+  | { type: "playZastavime" }
+  | { type: "playOperative"; kind: string; reason: string | null; label: string };
 
 export function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -82,6 +83,8 @@ export type RequestKeyMode = "toggle" | "repeat";
 export const networkInfo = () => invoke<NetworkInfo>("network_info");
 export const searchTrains = (query: string) => invoke<TrainSummary[]>("search_trains", { query });
 export const getReasons = () => invoke<string[]>("get_reasons");
+/** Důvody, pro které má souprava nahrávku daného operativního hlášení. */
+export const getOperativeReasons = (kind: string) => invoke<string[]>("get_operative_reasons", { kind });
 export const getSettings = () => invoke<Settings>("get_settings");
 /** Vrací chyby globálních zkratek (prázdné = v pořádku). */
 export const saveSettings = async (settings: Settings) => {

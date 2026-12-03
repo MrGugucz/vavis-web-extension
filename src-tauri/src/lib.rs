@@ -43,6 +43,7 @@ pub fn run() {
             app::test_announcement,
             app::search_trains,
             app::get_reasons,
+            app::get_operative_reasons,
             app::get_settings,
             app::save_settings,
             app::shortcut_errors,
