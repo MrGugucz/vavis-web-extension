@@ -60,13 +60,15 @@ function Face({ kind }: { kind: MascotKind }) {
     case "you":
       return (
         <>
-          <circle cx="44" cy="57" r="6.5" fill="#22C3E6" />
-          <g className="gg-you">
-            <circle cx="76" cy="57" r="7.5" fill="#F26B1D" />
-            <circle cx="78.2" cy="58.8" r="3" fill="#161616" />
+          <g className="gg-blink">
+            <circle cx="44" cy="57" r="6.5" fill="#22C3E6" />
+            <g className="gg-you">
+              <circle cx="76" cy="57" r="7.5" fill="#F26B1D" />
+              <circle cx="78.2" cy="58.8" r="3" fill="#161616" />
+            </g>
+            <circle cx="46.4" cy="58.6" r="2.8" fill="#161616" />
+            <circle className="gg-spark" cx="80" cy="54.5" r="1.3" fill="#FFFFFF" />
           </g>
-          <circle cx="46.4" cy="58.6" r="2.8" fill="#161616" />
-          <circle className="gg-spark" cx="80" cy="54.5" r="1.3" fill="#FFFFFF" />
           {SMILE}
         </>
       );
@@ -102,6 +104,8 @@ export function Mascot({ kind, size = 96 }: { kind: MascotKind; size?: number })
         </g>
       ) : kind === "sleep" ? (
         <g className="gg-breathe">{inner}</g>
+      ) : kind === "you" ? (
+        <g className="gg-tilt">{inner}</g>
       ) : (
         inner
       )}

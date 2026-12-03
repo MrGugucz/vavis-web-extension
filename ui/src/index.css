@@ -121,8 +121,13 @@ body,
 .gg-wiggle { transform-origin: 60px 100px; animation: gg-wiggle 4s cubic-bezier(.4, 0, .6, 1) infinite; }
 @keyframes gg-wiggle { 0%, 6% { transform: rotate(0); } 9% { transform: rotate(-5deg); } 12% { transform: rotate(4deg); } 15% { transform: rotate(-2deg); } 18%, 100% { transform: rotate(0); } }
 /* vlk kouká na tebe: oranžové oko lehce tepe, odlesk mrkne */
-.gg-you { transform-box: fill-box; transform-origin: center; animation: gg-you 3s cubic-bezier(.4, 0, .6, 1) infinite; }
-@keyframes gg-you { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+/* „kouká na tebe“: zvědavé naklonění hlavy, mrknutí a tep oranžového oka – ať je čekání na volbu vlaku živé */
+.gg-you { transform-box: fill-box; transform-origin: center; animation: gg-you 1.6s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes gg-you { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+.gg-tilt { transform-origin: 60px 100px; animation: gg-tilt 5s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes gg-tilt { 0%, 18%, 100% { transform: rotate(0); } 28%, 50% { transform: rotate(-7deg) translateY(-1px); } 62%, 80% { transform: rotate(4deg); } }
+.gg-blink { transform-box: fill-box; transform-origin: center; animation: gg-blink 5s linear infinite; }
+@keyframes gg-blink { 0%, 52%, 58%, 100% { transform: scaleY(1); } 55% { transform: scaleY(.1); } }
 .gg-spark { animation: gg-spark 3s linear infinite; }
 @keyframes gg-spark { 0%, 45%, 100% { opacity: 1; } 50% { opacity: 0; } 55% { opacity: 1; } }
 /* vlk spí: dech a „z“ */
