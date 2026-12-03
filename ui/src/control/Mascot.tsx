@@ -150,33 +150,40 @@ export function Equalizer() {
   );
 }
 
+/** Jak často se v aplikaci ověřuje, jestli je okno aktivní (událost o zaměření se při startu může ztratit). */
+const FOCUS_POLL_MS = 1000;
+
 /** Smyčky stojí, když okno aplikace není aktivní (vytabnuto do hry) – atribut data-away na <html>.
- *  V aplikaci podle zaměření okna z Tauri: WebView2 po Alt+Tab zpět nemusí poslat „focus“, dokud se do něj neklikne. */
+ *  V aplikaci podle zaměření okna z Tauri: WebView2 po Alt+Tab zpět nemusí poslat „focus“, dokud se do něj neklikne,
+ *  a při startu se okno aktivuje dřív, než se stihne zaregistrovat posluchač – proto i pravidelná kontrola
+ *  a klik nebo klávesa v okně (to je jistě aktivní). */
 export function useAwayPause() {
   useEffect(() => {
     const root = document.documentElement;
     const tauri = isTauri();
     let focused = tauri ? true : document.hasFocus();
-    const apply = () => root.toggleAttribute("data-away", document.hidden || !focused);
-    const onDom = () => {
-      if (tauri) return apply();
-      focused = document.hasFocus();
+    // v aplikaci rozhoduje jen zaměření okna (minimalizace ho také ruší); document.hidden se ve WebView2 nedá věřit
+    const apply = () => root.toggleAttribute("data-away", tauri ? !focused : document.hidden || !focused);
+    const set = (f: boolean) => {
+      focused = f;
       apply();
     };
+    const onDom = () => (tauri ? apply() : set(document.hasFocus()));
+    const onInput = () => set(true);
     let unlisten: (() => void) | undefined;
+    let poll: ReturnType<typeof setInterval> | undefined;
     let dead = false;
     if (tauri) {
       const w = getCurrentWindow();
-      w.isFocused()
-        .then((f) => {
-          focused = f;
-          apply();
-        })
-        .catch(() => undefined);
-      w.onFocusChanged(({ payload }) => {
-        focused = payload;
-        apply();
-      })
+      // kontrola jen probouzí: ztrátu zaměření hlásí spolehlivě událost, zmeškat se dá jen to první zaměření
+      const check = () =>
+        w
+          .isFocused()
+          .then((f) => !dead && f && !focused && set(true))
+          .catch(() => undefined);
+      void check();
+      poll = setInterval(check, FOCUS_POLL_MS);
+      w.onFocusChanged(({ payload }) => set(payload))
         .then((u) => (dead ? u() : (unlisten = u)))
         .catch(() => undefined);
     }
@@ -184,12 +191,17 @@ export function useAwayPause() {
     window.addEventListener("focus", onDom);
     window.addEventListener("blur", onDom);
     document.addEventListener("visibilitychange", onDom);
+    window.addEventListener("pointerdown", onInput, true);
+    window.addEventListener("keydown", onInput, true);
     return () => {
       dead = true;
       unlisten?.();
+      clearInterval(poll);
       window.removeEventListener("focus", onDom);
       window.removeEventListener("blur", onDom);
       document.removeEventListener("visibilitychange", onDom);
+      window.removeEventListener("pointerdown", onInput, true);
+      window.removeEventListener("keydown", onInput, true);
       root.removeAttribute("data-away");
     };
   }, []);
