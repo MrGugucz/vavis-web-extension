@@ -102,3 +102,81 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .eyes.blink .eye { animation: none; }
 }
+
+/* ── Animace Gugu (návrh: gugu-intro/project/VAVIS-animace.dc.html) ──
+   .gg-loop = smyčka: hraje, dokud je okno aplikace aktivní; mimo okno (data-away) stojí.
+   Jednorázové (.gg-once) hrají jednou. Při omezeném pohybu ve Windows nic. */
+:root[data-away] .gg-loop,
+:root[data-away] .gg-loop * { animation-play-state: paused !important; }
+
+/* vlk hlídá: zorničky koukají tam a zpět */
+.gg-look { animation: gg-look 2s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes gg-look { 0%, 100% { transform: translateX(0); } 20%, 40% { transform: translateX(-2.2px); } 60%, 80% { transform: translateX(2.2px); } }
+/* vlk jejda: nástup jednou, pak zavrtění každé 4 s (bez mizení – nepřebliká) */
+.gg-oops-in { transform-origin: 60px 100px; animation: gg-oops-in 300ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-oops-in { from { opacity: 0; transform: translateY(6px); } }
+.gg-wiggle { transform-origin: 60px 100px; animation: gg-wiggle 4s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes gg-wiggle { 0%, 6% { transform: rotate(0); } 9% { transform: rotate(-5deg); } 12% { transform: rotate(4deg); } 15% { transform: rotate(-2deg); } 18%, 100% { transform: rotate(0); } }
+/* vlk kouká na tebe: oranžové oko lehce tepe, odlesk mrkne */
+.gg-you { transform-box: fill-box; transform-origin: center; animation: gg-you 3s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes gg-you { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+.gg-spark { animation: gg-spark 3s linear infinite; }
+@keyframes gg-spark { 0%, 45%, 100% { opacity: 1; } 50% { opacity: 0; } 55% { opacity: 1; } }
+/* vlk spí: dech a „z“ */
+.gg-breathe { transform-origin: 60px 100px; animation: gg-breathe 4s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes gg-breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(1px) scale(1.015); } }
+.gg-z { opacity: 0; animation: gg-z 4s cubic-bezier(.2, .8, .2, 1) infinite; }
+.gg-z.late { animation-delay: -2s; }
+@keyframes gg-z { 0% { opacity: 0; transform: translate(-3px, 6px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(3px, -6px); } }
+
+/* čárový loader */
+.gg-line { stroke-dasharray: 40 160; animation: gg-line 2s cubic-bezier(.2, .8, .2, 1) infinite; }
+@keyframes gg-line { from { stroke-dashoffset: 40; } to { stroke-dashoffset: -160; } }
+
+/* „Uloženo“ – jeden odskok */
+.gg-pop { animation: gg-pop 300ms cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes gg-pop { from { opacity: 0; transform: scale(.8); } }
+
+/* F1 Na znamení: stisk 0,94 → 1,05 → 1, štítek „Cestující zmáčkl“ */
+.gg-press { animation: gg-press 400ms cubic-bezier(.2, .8, .2, 1); }
+@keyframes gg-press { 0% { transform: scale(1); } 30% { transform: scale(.94); } 65% { transform: scale(1.05); } 100% { transform: scale(1); } }
+.gg-drop { animation: gg-drop 300ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-drop { from { opacity: 0; transform: translateY(-6px); } }
+
+/* hlášení hraje: pravé oko tepe, ekvalizér */
+.gg-pulse { animation: gg-pulse 1s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes gg-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.gg-eq { transform-origin: bottom; animation: gg-eq .9s cubic-bezier(.4, 0, .6, 1) infinite; }
+.gg-eq:nth-child(2) { animation-delay: -.3s; }
+.gg-eq:nth-child(3) { animation-delay: -.6s; }
+@keyframes gg-eq { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+
+/* průvodce: obsah kroku přijede zprava */
+.gg-slide { animation: gg-slide 300ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-slide { from { opacity: 0; transform: translateX(16px); } }
+
+/* podpis Gugu (úvod před 3D V, 1,5 s) */
+.gg-sig-mascot { animation: gg-sig-mascot 300ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-sig-mascot { from { opacity: 0; transform: scale(.92); } }
+.gg-sig-lid { animation: gg-sig-lid 520ms linear both; }
+.gg-sig-lid.r { animation-duration: 640ms; }
+@keyframes gg-sig-lid { 0%, 66% { opacity: 1; } 75%, 100% { opacity: 0; } }
+.gg-sig-eye { transform-box: fill-box; transform-origin: center; animation: gg-sig-eye 680ms cubic-bezier(.4, 0, .6, 1) both; }
+.gg-sig-eye.r { animation-duration: 800ms; }
+@keyframes gg-sig-eye { 0%, 51% { transform: scaleY(.1); } 75%, 100% { transform: scaleY(1); } }
+.gg-sig-draw { stroke-dasharray: 100; animation: gg-sig-draw 1.2s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-sig-draw { 0%, 57% { stroke-dashoffset: 100; } 100% { stroke-dashoffset: 0; } }
+.gg-sig-dot { animation: gg-sig-dot 1.5s both; }
+@keyframes gg-sig-dot {
+  0%, 80% { opacity: 0; transform: translateY(-34px); animation-timing-function: cubic-bezier(.55, 0, 1, .45); }
+  80.1% { opacity: 1; transform: translateY(-34px); animation-timing-function: cubic-bezier(.55, 0, 1, .45); }
+  92% { opacity: 1; transform: translateY(4px); animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.gg-handoff { animation: gg-handoff 240ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-handoff { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-loop, .gg-loop *, [class*="gg-"] { animation: none !important; }
+  .gg-z, .gg-sig-lid { opacity: 0; }
+}

@@ -224,6 +224,9 @@ pub struct VavisState {
     pub random_plan: Option<(String, Option<f64>)>,
     #[serde(skip)]
     pub random_rng: u64,
+    /// Úsek, na kterém signalizaci zmáčkl náhodný cestující (pro štítek v aplikaci).
+    #[serde(skip)]
+    pub random_pressed: Option<String>,
 }
 
 impl Default for VavisState {
@@ -269,6 +272,7 @@ impl Default for VavisState {
             random_one_in: None,
             random_plan: None,
             random_rng: 0,
+            random_pressed: None,
         }
     }
 }
@@ -359,6 +363,7 @@ impl VavisState {
             Action::SetRequestPressed { value } => {
                 let prev = self.sim.request_pressed;
                 self.sim.request_pressed = value;
+                self.random_pressed = None;
                 self.request_manual = value && self.source == DataSource::Hybrid;
                 fx.extend(self.auto_announce_effect(prev));
             }
@@ -521,7 +526,7 @@ impl VavisState {
         let route = self.sim.route.clone()?;
         let i = self.sim.current;
         let (prev, stop) = (route.stops.get(i.checked_sub(1)?)?, route.stops.get(i)?);
-        let key = format!("{}|{}", self.route_key.clone().unwrap_or_else(|| route.number.clone()), i);
+        let key = self.random_segment_key()?;
         if self.random_plan.as_ref().map(|p| p.0.as_str()) != Some(key.as_str()) {
             let hit = !self.sim.request_pressed && self.next_random() * f64::from(n) < 1.0;
             let target = hit.then(|| {
@@ -545,8 +550,20 @@ impl VavisState {
             return None;
         }
         self.sim.request_pressed = true;
+        self.random_pressed = self.random_plan.as_ref().map(|p| p.0.clone());
         self.request_manual = self.source == DataSource::Hybrid;
         self.auto_announce_effect(false)
+    }
+
+    /// Klíč aktuálního úseku pro náhodného cestujícího (vlak + index příští zastávky).
+    fn random_segment_key(&self) -> Option<String> {
+        let route = self.sim.route.as_ref()?;
+        Some(format!("{}|{}", self.route_key.clone().unwrap_or_else(|| route.number.clone()), self.sim.current))
+    }
+
+    /// Signalizaci na tomto úseku zmáčkl náhodný cestující (ne uživatel ani VAVIS.exe).
+    pub fn request_random(&self) -> bool {
+        self.sim.request_pressed && self.random_pressed.is_some() && self.random_pressed == self.random_segment_key()
     }
 
     fn jump_to_station(&mut self, index: usize) {

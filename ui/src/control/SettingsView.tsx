@@ -1,6 +1,6 @@
 // Pohled Nastavení: složka VAVIS, VAVIS.exe, port, zvukový výstup, zkratky. Ukládá se do %APPDATA%.
 import { useEffect, useState } from "react";
-import { FolderOpen, RefreshCw, Save, Wand2 } from "lucide-react";
+import { Check, FolderOpen, RefreshCw, Save, Wand2 } from "lucide-react";
 import { getVersion } from "@tauri-apps/api/app";
 import {
   checkForUpdate,
@@ -31,7 +31,7 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
   const [saved, setSaved] = useState<Settings | null>(null);
   const [devices, setDevices] = useState<string[]>([]);
   const [vavisDir, setVavisDir] = useState<string | null>(null);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; n?: number } | null>(null);
   const [upd, setUpd] = useState<UpdateState>({ kind: "idle" });
   const [version, setVersion] = useState("");
 
@@ -90,6 +90,7 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
       else
         setMsg({
           ok: true,
+          n: Date.now(), // nový klíč = „Uloženo“ odskočí i při dalším uložení
           text: needsRestart
             ? "Uloženo. Port a zvukový výstup se použijí po restartu aplikace."
             : "Uloženo.",
@@ -104,8 +105,13 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
     <span className="flex items-center gap-3">
       {msg ? (
         <span
-          className={cx("text-[13px]", msg.ok ? "text-c-ok" : "text-c-bad")}
+          key={msg.n}
+          className={cx(
+            "inline-flex items-center gap-1.5 text-[13px]",
+            msg.ok ? "gg-pop font-semibold text-c-ok" : "text-c-bad",
+          )}
         >
+          {msg.ok ? <Check className="size-4" aria-hidden /> : null}
           {msg.text}
         </span>
       ) : dirty ? (

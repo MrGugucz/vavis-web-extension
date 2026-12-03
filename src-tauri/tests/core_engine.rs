@@ -240,6 +240,13 @@ fn game_time_crosses_midnight() {
 }
 
 #[test]
+fn random_flag_cleared_when_user_presses() {
+    let mut s = sim_state(true);
+    s.apply(Action::SetRequestPressed { value: true }, None, now(0, T8));
+    assert!(!s.request_random());
+}
+
+#[test]
 fn random_passenger_off_never_presses() {
     let mut s = sim_state(true);
     s.apply(Action::ForceDepart, None, now(0, T8));
@@ -261,6 +268,7 @@ fn random_passenger_one_in_one_presses_before_the_stop_and_announces_once() {
             announces += 1;
             assert_eq!(r.sr70, "101");
             pressed_en_route = s.sim.phase == SimPhase::EnRoute && s.sim.current == 1;
+            assert!(s.request_random(), "štítek „Cestující zmáčkl“");
         }
         s.tick(1.0, now(k * 1000, T8));
         if s.sim.phase == SimPhase::AtStation {
@@ -269,6 +277,8 @@ fn random_passenger_one_in_one_presses_before_the_stop_and_announces_once() {
     }
     assert_eq!(announces, 1);
     assert!(pressed_en_route);
+    // ve stanici už signalizace nesvítí, štítek zmizí
+    assert!(!s.request_random());
     // vlak na zastávce na znamení opravdu zastavil
     assert_eq!((s.sim.phase, s.sim.current), (SimPhase::AtStation, 1));
 }

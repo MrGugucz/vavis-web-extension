@@ -3,6 +3,7 @@ import { useVavis } from "@/lib/vavis/store";
 import { lineLabel } from "@/lib/vavis/format";
 import { Eyes, type EyesState } from "./ui";
 import { phaseLabel } from "./labels";
+import { Equalizer, LineLoader } from "./Mascot";
 
 type Conn = { tone: "ok" | "warn" | "bad" | "off"; text: string };
 
@@ -55,14 +56,43 @@ export function HeaderEyes() {
   const s = useVavis();
   const { eyes, vavis, rail } = useConnections();
   const devices = s.link === "open" ? `Panel otevřený na ${s.clients} zař.` : "Jádro nedostupné";
-  return <Eyes state={eyes.state} label={eyes.text} title={[vavis.text, rail.text, devices].join(" · ")} />;
+  const title = [vavis.text, rail.text, devices].join(" · ");
+  // hlášení hraje: oči živě, pravé tepe, ekvalizér – jen po dobu hlášení
+  if (s.announce.playing)
+    return (
+      <Eyes
+        state="live"
+        pulse
+        title={title}
+        label={
+          <span className="inline-flex items-center gap-2 font-semibold">
+            Hlášení hraje <Equalizer />
+          </span>
+        }
+      />
+    );
+  return <Eyes state={eyes.state} label={eyes.text} title={title} />;
 }
+
+const APP_START = Date.now();
+/** Jak dlouho po spuštění ukazovat „Načítám data VAVIS…“ – pak už data chybí. */
+const DATA_LOAD_MS = 20_000;
 
 /** Titulek a podtitulek stránky Jízda: vlak, fáze, zpoždění, rychlost. */
 export function useRideHeading() {
   const s = useVavis();
   const route = s.route;
-  if (!route) return { title: s.dataLoaded ? "Žádný vlak" : "Načítám data VAVIS…", subtitle: s.source === "hybrid" ? "Vyber vlak ve VAVIS.exe" : "Vyber vlak vpravo" };
+  if (!route && !s.dataLoaded && Date.now() - APP_START < DATA_LOAD_MS)
+    return {
+      title: "Jízda",
+      subtitle: (
+        <span className="inline-flex items-center gap-3">
+          Načítám data VAVIS… <LineLoader width={160} label="Načítám data VAVIS" />
+        </span>
+      ),
+    };
+  if (!route && !s.dataLoaded) return { title: "Bez dat VAVIS", subtitle: "Zkontroluj složku VAVIS v Nastavení" };
+  if (!route) return { title: "Žádný vlak", subtitle: s.source === "hybrid" ? "Vyber vlak ve VAVIS.exe" : "Vyber vlak vpravo" };
   const delay = Math.round(s.delayMin);
   return {
     title: `${lineLabel(route.category, route.number)} ${route.name}`.trim(),

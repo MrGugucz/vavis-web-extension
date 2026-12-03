@@ -19,6 +19,8 @@ struct Derived {
     clock_offset_s: f64,
     /// Čas ze hry přišel v posledních 5 s.
     game_time_live: bool,
+    /// Signalizaci zmáčkl náhodný cestující.
+    request_random: bool,
 }
 
 #[derive(Serialize)]
@@ -42,6 +44,7 @@ pub fn snapshot_value(s: &VavisState, now: Now) -> serde_json::Value {
         can_announce: s.zastavime_request().is_some(),
         clock_offset_s: s.clock_offset_s(),
         game_time_live: s.game_time_at.is_some_and(|t| now.epoch_ms - t < 5_000),
+        request_random: s.request_random(),
     };
     if let (Some(obj), serde_json::Value::Object(extra)) = (v.as_object_mut(), serde_json::to_value(d).unwrap()) {
         obj.extend(extra);

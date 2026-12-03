@@ -210,7 +210,9 @@ export function SetupWizard({ onClose }: { onClose: () => void }) {
         <div className="flex flex-col gap-3">
           <div className="flex gap-1.5" aria-hidden="true">
             {STEPS.map((_, i) => (
-              <span key={i} className={cx("h-1 flex-1 rounded-full", i <= step ? "bg-c-accent" : "bg-c-line")} />
+              <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-c-line">
+                <span className={cx("block h-full origin-left rounded-full bg-c-accent transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none", i <= step ? "scale-x-100" : "scale-x-0")} />
+              </span>
             ))}
           </div>
           <div className="flex items-baseline justify-between">
@@ -223,7 +225,9 @@ export function SetupWizard({ onClose }: { onClose: () => void }) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 text-[14px]">{body}</div>
+        <div key={step} className="gg-slide flex flex-col gap-3 text-[14px]">
+          {body}
+        </div>
         {note ? <p className={cx("m-0 text-[13px]", note.ok ? "text-c-ok" : "text-c-bad")}>{note.text}</p> : null}
 
         <div className="flex items-center gap-2">

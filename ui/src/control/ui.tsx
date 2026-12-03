@@ -136,7 +136,7 @@ export function Dot({ tone }: { tone: "ok" | "warn" | "bad" | "off" }) {
 export type EyesState = "off" | "watch" | "you" | "live" | "error";
 
 /** Oči Gugu: souhrnný stav aplikace, vždy se slovem vedle. Při změně stavu jednou mrknou. */
-export function Eyes({ state, label, title }: { state: EyesState; label: ReactNode; title?: string }) {
+export function Eyes({ state, label, title, pulse }: { state: EyesState; label: ReactNode; title?: string; pulse?: boolean }) {
   const [blink, setBlink] = useState(false);
   const prev = useRef(state);
   useEffect(() => {
@@ -149,9 +149,9 @@ export function Eyes({ state, label, title }: { state: EyesState; label: ReactNo
   const tone = { off: "text-c-muted", watch: "text-c-ok", you: "text-c-warn", live: "text-c-warn", error: "text-c-bad" }[state];
   return (
     <span className={cx("inline-flex items-center gap-2 whitespace-nowrap", tone)} title={title} role="status">
-      <span aria-hidden className={cx("eyes", blink && "blink")} data-state={state}>
+      <span aria-hidden className={cx("eyes", blink && "blink", pulse && "gg-loop")} data-state={state}>
         <span className="eye l" />
-        <span className="eye r" />
+        <span className={cx("eye r", pulse && "gg-pulse")} />
       </span>
       {label}
     </span>
@@ -159,10 +159,10 @@ export function Eyes({ state, label, title }: { state: EyesState; label: ReactNo
 }
 
 /** Prázdný nebo chybový stav s maskotem Gugu: věta Nunito, vysvětlení a nejvýš jedna akce. */
-export function Empty({ mascot, title, children, action }: { mascot: string; title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+export function Empty({ mascot, title, children, action }: { mascot: ReactNode; title: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-6 text-center">
-      <img src={mascot} alt="" width={96} height={96} className="size-24" draggable={false} />
+      {mascot}
       <h2 className="m-0 mt-2 font-[family-name:var(--font-display)] text-[26px] font-black leading-[1.1] tracking-[-0.01em]">{title}</h2>
       {children ? <p className="m-0 max-w-[36ch] text-[13px] text-c-muted">{children}</p> : null}
       {action}

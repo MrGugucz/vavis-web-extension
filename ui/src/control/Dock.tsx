@@ -7,9 +7,10 @@ import { SHORTCUT_ACTIONS, eventToKey, formatKey, useShortcutSettings } from "@/
 import { listen } from "@tauri-apps/api/event";
 import type { ScreenKind } from "@/lib/vavis/types";
 import { Kbd, cx } from "./ui";
+import { Equalizer } from "./Mascot";
 import { SCREEN_LABELS } from "./labels";
 
-function Key({ k, icon, label, sub, on, primary, disabled, title, onPress, grow = 1 }: { k: string; icon: ReactNode; label: ReactNode; sub?: ReactNode; on?: boolean; primary?: boolean; disabled?: boolean; title?: string; onPress: () => void; grow?: number }) {
+function Key({ k, icon, label, sub, on, primary, disabled, title, onPress, grow = 1, lamp, badge, pressAnim }: { k: string; icon: ReactNode; label: ReactNode; sub?: ReactNode; on?: boolean; primary?: boolean; disabled?: boolean; title?: string; onPress: () => void; grow?: number; lamp?: boolean; badge?: ReactNode; pressAnim?: boolean }) {
   return (
     <button
       type="button"
@@ -19,13 +20,18 @@ function Key({ k, icon, label, sub, on, primary, disabled, title, onPress, grow 
       onClick={onPress}
       style={{ flexGrow: grow }}
       className={cx(
-        "flex basis-0 min-w-0 flex-col justify-between gap-1 rounded-[14px] border px-3.5 py-2.5 text-left transition-[border-color,background-color,filter,transform] duration-[120ms] ease-out cursor-pointer active:translate-y-px",
+        "relative flex basis-0 min-w-0 flex-col justify-between gap-1 rounded-[14px] border px-3.5 py-2.5 text-left transition-[border-color,background-color,filter,transform] duration-[120ms] ease-out cursor-pointer active:translate-y-px",
         "disabled:opacity-35 disabled:cursor-not-allowed [&_svg]:size-[18px]",
+        pressAnim && "gg-press",
         primary ? "bg-c-act border-c-act text-c-act-ink hover:brightness-105" : on ? "bg-c-on border-transparent" : "bg-c-panel border-c-line hover:bg-c-raised",
       )}
     >
+      {badge}
       <span className={cx("flex items-center justify-between", primary ? "text-c-act-ink" : on ? "text-c-ok" : "text-c-muted")}>
-        {icon}
+        <span className="flex items-center gap-2">
+          {icon}
+          {lamp ? <span aria-hidden="true" className="size-2.5 rounded-full bg-c-act" /> : null}
+        </span>
         <Kbd>{k}</Kbd>
       </span>
       <span className="truncate text-[15px] font-semibold leading-tight">{label}</span>
@@ -45,6 +51,18 @@ export function Dock({ onOpenMessages }: { onOpenMessages: () => void }) {
   const nextStop = s.route?.stops[s.current];
   const requestActive = nextStop ? (s.requestOverride ?? nextStop.request) : false;
   const a = s.announce;
+
+  // stisk signalizace (i od náhodného cestujícího): klávesa jednou pruží
+  const [pressAnim, setPressAnim] = useState(false);
+  const wasPressed = useRef(s.requestPressed);
+  useEffect(() => {
+    const prev = wasPressed.current;
+    wasPressed.current = s.requestPressed;
+    if (prev || !s.requestPressed) return;
+    setPressAnim(true);
+    const t = setTimeout(() => setPressAnim(false), 420);
+    return () => clearTimeout(t);
+  }, [s.requestPressed]);
 
   const actions = useRef<Record<ShortcutAction, () => void>>({} as Record<ShortcutAction, () => void>);
   actions.current = {
@@ -104,9 +122,11 @@ export function Dock({ onOpenMessages }: { onOpenMessages: () => void }) {
 
   const kbd = (id: ShortcutAction) => formatKey(shortcuts[id].key) + (shortcuts[id].global ? " ●" : "");
   const again = requestKeyMode === "repeat" ? "znovu = zopakovat hlášení" : "znovu = zrušit";
-  const requestSub = a.playing
-    ? "Hraje hlášení…"
-    : a.lastError
+  const requestSub = a.playing ? (
+    <span className="inline-flex items-center gap-2">
+      Hraje hlášení <Equalizer />
+    </span>
+  ) : a.lastError
       ? a.lastError
       : s.requestPressed
         ? `stisknuta · ${again}`
@@ -125,6 +145,13 @@ export function Dock({ onOpenMessages }: { onOpenMessages: () => void }) {
         icon={s.requestPressed ? <BellRing /> : <Bell />}
         label="Na znamení"
         sub={<span className={a.lastError && !a.playing ? "text-c-bad" : undefined}>{requestSub}</span>}
+        lamp={s.requestPressed}
+        pressAnim={pressAnim}
+        badge={
+          s.requestRandom && s.requestPressed ? (
+            <span className="gg-drop absolute -top-3 left-3 flex h-6 items-center rounded-full bg-c-act-soft px-2.5 text-[12px] font-semibold text-c-warn">Cestující zmáčkl</span>
+          ) : null
+        }
         title={a.lastError ?? (!requestActive ? "Příští stanice není na znamení" : hybrid ? "Signalizace + „Příští stanice …, zastavíme“. Stisk vydrží do příjezdu do stanice." : "Signalizace + „Příští stanice …, zastavíme“.")}
         onPress={() => actions.current.requestStop()}
       />

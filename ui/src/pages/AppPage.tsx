@@ -18,6 +18,7 @@ import { RailDriverView } from "@/control/RailDriverView";
 import { SettingsView } from "@/control/SettingsView";
 import { Dock } from "@/control/Dock";
 import { Splash } from "@/control/Splash";
+import { useAwayPause } from "@/control/Mascot";
 import { SetupWizard } from "@/control/SetupWizard";
 import { getSettings } from "@/lib/vavis/actions";
 import { cx } from "@/control/ui";
@@ -95,6 +96,7 @@ export function AppPage() {
       .catch(() => undefined);
   }, [splash]);
   useEffect(() => connectVavis(), []);
+  useAwayPause();
 
   const settings = {
     id: "settings" as View,

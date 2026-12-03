@@ -88,4 +88,14 @@ zůstávají ve vykání.
 
 ## Úvodní animace
 
-Zatím beze změny: 3D V a gong (`control/Splash.tsx`). Podpis Gugu se přidá později.
+Podpis Gugu (1,5 s: maskot otevře oči, „gugu.“ se dokreslí, dopadne tečka), pak 3D V a gong (`control/Splash.tsx`). Klik nebo klávesa podpis přeskočí.
+
+## Animace
+
+Návrh: `gugu-intro/project/VAVIS-animace.dc.html`. Kód: `control/Mascot.tsx`, keyframes `gg-*` v `index.css`.
+
+- Smyčky (třída `gg-loop`) hrají dokola, dokud je okno aplikace aktivní. Mimo okno (vytabnuto do hry) stojí – `useAwayPause` dává `<html data-away>`.
+- Maskoti v prázdných stavech Jízdy: hlídá (kouká + čárový loader), jejda (nástup jednou, pak zavrtění á 4 s), kouká na tebe (oko tepe), spí (dech a „z“).
+- Jednorázové: „Uloženo“ (odskok), stisk F1 (pruží, oranžová kontrolka), štítek „Cestující zmáčkl“, krok průvodce (přijede zprava).
+- Jen po dobu stavu: hlášení hraje (oči živě, ekvalizér), načítání dat (čára, prvních 20 s), stahování aktualizace (čára podle %).
+- `prefers-reduced-motion` = bez animací. Panel ČD se nemění.

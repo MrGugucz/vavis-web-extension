@@ -61,7 +61,23 @@ export function UpdateStatus({ state, onInstall }: { state: UpdateState; onInsta
         </span>
       );
     case "installing":
-      return <span className="text-c-muted">Stahuji a instaluji{state.percent != null ? ` (${state.percent} %)` : "…"} Aplikace se pak sama spustí znovu.</span>;
+      return (
+        <span className="flex min-w-[240px] flex-col gap-2">
+          <span className="font-semibold text-c-ok">Stahuji aktualizaci{state.percent != null ? ` · ${state.percent} %` : "…"}</span>
+          <span className="block h-1.5 overflow-hidden rounded-full bg-c-accent-ink" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={state.percent ?? undefined}>
+            {state.percent != null ? (
+              <span className="block h-full origin-left rounded-full bg-c-accent transition-transform duration-300 ease-out" style={{ transform: `scaleX(${state.percent / 100})` }} />
+            ) : (
+              <span className="gg-loop block h-full w-full">
+                <svg viewBox="0 0 100 6" preserveAspectRatio="none" className="block h-full w-full">
+                  <path className="gg-line" d="M0 3 H100" pathLength={100} stroke="var(--color-c-accent)" strokeWidth={6} fill="none" />
+                </svg>
+              </span>
+            )}
+          </span>
+          <span className="text-[12px] text-c-muted">Po stažení se aplikace sama spustí znovu.</span>
+        </span>
+      );
     case "error":
       return <span className="text-c-bad">{state.text}</span>;
     default:

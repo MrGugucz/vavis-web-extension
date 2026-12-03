@@ -7,10 +7,7 @@ import type { TrainSummary } from "@/lib/vavis/types";
 import { searchTrains, sendAction } from "@/lib/vavis/actions";
 import { Btn, Empty, Section, cx } from "./ui";
 import { RideOptions } from "./RideControls";
-import mascotYou from "@/assets/gugu/gugu-you.svg";
-import mascotOops from "@/assets/gugu/gugu-oops.svg";
-import mascotSleep from "@/assets/gugu/gugu-sleep.svg";
-import mascotWatch from "@/assets/gugu/gugu-watch.svg";
+import { LineLoader, Mascot } from "./Mascot";
 
 function TrainPicker() {
   const s = useVavis();
@@ -96,24 +93,32 @@ function RouteList() {
     // nedostupný drží obrázek i během dalších pokusů o připojení (žádné přeblikávání)
     if (s.source === "hybrid" && s.wsStatus !== "connected" && s.vavisDown)
       return (
-        <Empty mascot={mascotOops} title="VAVIS.exe nedostupný">
+        <Empty mascot={<Mascot kind="oops" />} title="VAVIS.exe nedostupný">
           Spusť VAVIS.exe, aplikace se k němu připojí sama. Adresa připojení je v Nastavení.
         </Empty>
       );
     if (s.source === "hybrid" && s.wsStatus !== "connected")
       return (
-        <Empty mascot={mascotWatch} title="Hledám VAVIS.exe">
+        <Empty
+          mascot={
+            <span className="flex flex-col items-center gap-2.5">
+              <Mascot kind="watch" />
+              <LineLoader label="Hledám VAVIS.exe" />
+            </span>
+          }
+          title="Hledám VAVIS.exe"
+        >
           Po spuštění to může trvat až 20 s – VAVIS.exe zapíná spojení se zpožděním.
         </Empty>
       );
     if (!s.dataLoaded)
       return (
-        <Empty mascot={mascotSleep} title="Bez dat VAVIS">
+        <Empty mascot={<Mascot kind="sleep" />} title="Bez dat VAVIS">
           Zkontroluj v Nastavení složku VAVIS. Bez ní nejde najít vlak ani trasa.
         </Empty>
       );
     return (
-      <Empty mascot={mascotYou} title="Zatím žádný vlak">
+      <Empty mascot={<Mascot kind="you" />} title="Zatím žádný vlak">
         {s.source === "hybrid" ? "Vyber vlak ve VAVIS.exe a jeho trasa se tu objeví." : "Napiš nahoře číslo vlaku a dej Hledat."}
       </Empty>
     );

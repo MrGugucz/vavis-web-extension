@@ -78,6 +78,8 @@ export interface Snapshot {
   manualSpeed: number;
   requestOverride: boolean | null;
   requestPressed: boolean;
+  /** Signalizaci zmáčkl náhodný cestující. */
+  requestRandom: boolean;
   routeStatus: "idle" | "loading" | "ready" | "error";
   routeError: string | null;
   initialDelayMin: number;
@@ -141,6 +143,7 @@ const EMPTY: VavisStore = {
   manualSpeed: 0,
   requestOverride: null,
   requestPressed: false,
+  requestRandom: false,
   routeStatus: "idle",
   routeError: null,
   initialDelayMin: 10,
