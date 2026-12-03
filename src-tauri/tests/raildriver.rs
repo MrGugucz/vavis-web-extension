@@ -62,3 +62,12 @@ async fn missing_dll_reports_error_without_panic() {
     .await
     .expect("stav s chybou");
 }
+
+#[test]
+fn game_time_from_raildriver_values() {
+    use vavis_web_extension::raildriver::game_time_of_day;
+    assert_eq!(game_time_of_day(21.0, 7.0, 30.0), Some(21.0 * 3600.0 + 7.0 * 60.0 + 30.0));
+    assert_eq!(game_time_of_day(-99.0, -99.0, -99.0), None);
+    assert_eq!(game_time_of_day(24.0, 0.0, 0.0), None);
+    assert_eq!(game_time_of_day(f32::NAN, 0.0, 0.0), None);
+}

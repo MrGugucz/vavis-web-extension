@@ -4,6 +4,7 @@ import { create } from "zustand";
 import type { Connection, LiveTelemetry, ScreenKind, SimPhase, TrainRoute } from "./types";
 
 export type DataSource = "sim" | "hybrid";
+export type TimeSource = "pc" | "custom" | "game";
 export type WsStatus = "disconnected" | "connecting" | "connected" | "error";
 
 export const SCREEN_ROTATE_MS = 9000;
@@ -104,6 +105,10 @@ export interface Snapshot {
   timetableScroll: { overflowRows: number; scrollMs: number };
   connectionStationIndex: number | null;
   canAnnounce: boolean;
+  /** zdroj času jízdy a jeho posun proti PC (s) */
+  timeSource: TimeSource;
+  clockOffsetS: number;
+  gameTimeLive: boolean;
   clients: number;
   raildriver: RailDriverStatus;
   dataLoaded: boolean;
@@ -160,6 +165,9 @@ const EMPTY: VavisStore = {
   timetableScroll: { overflowRows: 0, scrollMs: 0 },
   connectionStationIndex: null,
   canAnnounce: false,
+  timeSource: "pc",
+  clockOffsetS: 0,
+  gameTimeLive: false,
   clients: 0,
   raildriver: { dllPath: null, loaded: false, controllers: [], speedController: null, lastValue: null, error: null },
   dataLoaded: false,

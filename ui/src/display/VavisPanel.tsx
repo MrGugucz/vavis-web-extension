@@ -70,7 +70,8 @@ function PanelCanvas() {
   // svislá čára v obsahu nesmí být u velkých obrazovek (Příští stanice, Právě přijíždíme, Přípoje)
   const hideContentLine = screen?.kind === "nextBig" || screen?.kind === "arriving" || screen?.kind === "connections";
   const today = new Date();
-  const clock = s.source === "hybrid" && s.phase === "idle" ? nowSeconds() : s.clock;
+  // bez vlaku běží hodiny z PC, posunuté podle zdroje času (vlastní čas / čas ze hry)
+  const clock = s.source === "hybrid" && s.phase === "idle" ? (((nowSeconds() + s.clockOffsetS) % 86400) + 86400) % 86400 : s.clock;
   const lineIDS = route ? (route.stops[Math.max(0, s.current)]?.lineIDS ?? route.lineIDS) || route.lineIDS : "";
   const premium = route ? ITALIC_CATEGORIES.has(route.category) : false;
 

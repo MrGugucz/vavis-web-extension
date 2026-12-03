@@ -30,6 +30,8 @@ pub enum EngineMsg {
     Feed(ParsedFeed),
     FeedStatus(WsStatus),
     Telemetry(LiveTelemetry),
+    /// Čas dne ve hře (s od půlnoci) z RailDriveru.
+    GameTime(f64),
     RailDriverStatus(RailDriverStatus),
     ClientCount(usize),
     SetData(Arc<VavisData>),
@@ -111,6 +113,7 @@ impl Ctx {
                 let stale = now.epoch_ms - t.ts > super::state::GPS_HOLD_MS;
                 self.state.apply_telemetry(t, stale);
             }
+            EngineMsg::GameTime(t) => self.state.apply_game_time(t, now),
             EngineMsg::RailDriverStatus(s) => self.raildriver = s,
             EngineMsg::ClientCount(n) => self.clients = n,
             EngineMsg::SetData(d) => self.data = Some(d),
@@ -157,7 +160,7 @@ impl Engine {
         let (effects, _) = broadcast::channel(32);
         let clock = Clock::new();
         let mut ctx = Ctx { state: VavisState::default(), data, clients: 0, raildriver: RailDriverStatus::default(), effects: effects.clone() };
-        let (cmp0, json0) = ctx.snapshot(clock.now());
+        let (cmp0, json0) = ctx.snapshot(ctx.state.adjust_now(clock.now()));
         let (snap_tx, snap_rx) = watch::channel(Arc::new(json0));
         tokio::spawn(async move {
             let mut last_cmp = cmp0;
@@ -168,18 +171,18 @@ impl Engine {
                 tokio::select! {
                     msg = rx.recv() => {
                         let Some(msg) = msg else { break };
-                        ctx.handle(msg, clock.now());
+                        ctx.handle(msg, ctx.state.adjust_now(clock.now()));
                         while let Ok(m) = rx.try_recv() {
-                            ctx.handle(m, clock.now());
+                            ctx.handle(m, ctx.state.adjust_now(clock.now()));
                         }
                     }
                     _ = ticker.tick() => {
                         let dt = last_tick.elapsed().as_secs_f64().min(1.0);
                         last_tick = Instant::now();
-                        ctx.step(dt, clock.now());
+                        ctx.step(dt, ctx.state.adjust_now(clock.now()));
                     }
                 }
-                let (cmp, json) = ctx.snapshot(clock.now());
+                let (cmp, json) = ctx.snapshot(ctx.state.adjust_now(clock.now()));
                 if cmp != last_cmp {
                     last_cmp = cmp;
                     if snap_tx.send(Arc::new(json)).is_err() {

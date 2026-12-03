@@ -205,3 +205,36 @@ fn hybrid_manual_request_can_be_released() {
     s.apply_feed(&f, &HashMap::new(), now(1_000, T8 + 63.0));
     assert!(!s.sim.request_pressed);
 }
+
+#[test]
+fn custom_time_runs_with_pc_clock() {
+    let mut s = VavisState::default();
+    let pc = now(0, 10.0 * 3600.0);
+    s.apply(Action::SetCustomTime { day_sec: 21.0 * 3600.0 + 5.0 * 60.0 }, None, s.adjust_now(pc));
+    assert_eq!(s.time_source, TimeSource::Custom);
+    assert!((s.adjust_now(pc).day_sec - (21.0 * 3600.0 + 300.0)).abs() < 1e-6);
+    // o minutu později (PC) je vlastní čas také o minutu dál
+    assert!((s.adjust_now(now(60_000, 10.0 * 3600.0 + 60.0)).day_sec - (21.0 * 3600.0 + 360.0)).abs() < 1e-6);
+    // znovu nastavený čas nepřičítá starý posun
+    s.apply(Action::SetCustomTime { day_sec: 8.0 * 3600.0 }, None, s.adjust_now(pc));
+    assert!((s.adjust_now(pc).day_sec - 8.0 * 3600.0).abs() < 1e-6);
+    s.apply(Action::SetTimeSource { value: TimeSource::Pc }, None, pc);
+    assert_eq!(s.adjust_now(pc).day_sec, pc.day_sec);
+}
+
+#[test]
+fn game_time_crosses_midnight() {
+    let mut s = VavisState::default();
+    s.apply(Action::SetTimeSource { value: TimeSource::Game }, None, now(0, 0.0));
+    let pc = now(0, 23.0 * 3600.0 + 50.0 * 60.0);
+    s.apply_game_time(10.0 * 60.0, s.adjust_now(pc)); // ve hře 00:10, na PC 23:50
+    assert!((s.game_offset_s.unwrap() - 20.0 * 60.0).abs() < 1e-6);
+    assert!((s.adjust_now(pc).day_sec - 600.0).abs() < 1e-6);
+    // další údaj ze hry se počítá od PC, ne od už posunutého času
+    s.apply_game_time(11.0 * 60.0, s.adjust_now(now(60_000, pc.day_sec + 60.0)));
+    assert!((s.game_offset_s.unwrap() - 20.0 * 60.0).abs() < 1e-6);
+    let snap: serde_json::Value = serde_json::from_str(&snapshot_json(&s, s.adjust_now(now(61_000, pc.day_sec + 61.0)))).unwrap();
+    assert_eq!(snap["timeSource"], "game");
+    assert_eq!(snap["gameTimeLive"], true);
+    assert!((snap["clockOffsetS"].as_f64().unwrap() - 1200.0).abs() < 1e-6);
+}

@@ -129,6 +129,27 @@ pub enum Action {
     PlayZastavime,
     /// Operativní hlášení; `label` se ukáže ve stavu hlášení.
     PlayOperative { kind: String, reason: Option<String>, label: String },
+    SetTimeSource { value: TimeSource },
+    /// Nastaví vlastní čas dne (s od půlnoci) a přepne na něj; dál běží s PC.
+    SetCustomTime { day_sec: f64 },
+}
+
+/// Odkud se bere čas dne pro jízdu (zpoždění, hodiny na panelu).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum TimeSource {
+    /// Čas počítače.
+    #[default]
+    Pc,
+    /// Vlastní čas: zadaný jednou, dál běží s počítačem (posun proti PC).
+    Custom,
+    /// Čas ze hry přes RailDriver (ID 406–408); bez hry platí poslední známý posun.
+    Game,
+}
+
+/// Rozdíl časů dne v sekundách, zkrácený na ±12 h (přes půlnoc).
+pub fn wrap_day_diff(x: f64) -> f64 {
+    (x + 43_200.0).rem_euclid(86_400.0) - 43_200.0
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -172,6 +193,13 @@ pub struct VavisState {
     /// Feed ji nepřepíše; zruší se, až se změní stanice, fáze jízdy nebo vlak.
     #[serde(skip)]
     pub request_manual: bool,
+    pub time_source: TimeSource,
+    /// Posun vlastního času proti PC (s).
+    pub custom_offset_s: f64,
+    /// Posun času hry proti PC (s), z posledního údaje RailDriveru.
+    pub game_offset_s: Option<f64>,
+    /// Kdy přišel poslední čas ze hry (epoch ms).
+    pub game_time_at: Option<i64>,
 }
 
 impl Default for VavisState {
@@ -207,6 +235,10 @@ impl Default for VavisState {
             last_screen_key: String::new(),
             auto_announced: Default::default(),
             request_manual: false,
+            time_source: TimeSource::Pc,
+            custom_offset_s: 0.0,
+            game_offset_s: None,
+            game_time_at: None,
         }
     }
 }
@@ -351,6 +383,12 @@ impl VavisState {
                     fx.push(Effect::Announce(req));
                 }
             }
+            Action::SetTimeSource { value } => self.time_source = value,
+            Action::SetCustomTime { day_sec } => {
+                let pc = now.day_sec - self.clock_offset_s();
+                self.custom_offset_s = wrap_day_diff(day_sec - pc);
+                self.time_source = TimeSource::Custom;
+            }
             Action::PlayOperative { kind, reason, label } => {
                 let route = self.sim.route.as_ref();
                 fx.push(Effect::Announce(AnnounceRequest {
@@ -364,6 +402,31 @@ impl VavisState {
             }
         }
         fx
+    }
+
+    /// Posun času jízdy proti PC podle zvoleného zdroje.
+    pub fn clock_offset_s(&self) -> f64 {
+        match self.time_source {
+            TimeSource::Pc => 0.0,
+            TimeSource::Custom => self.custom_offset_s,
+            TimeSource::Game => self.game_offset_s.unwrap_or(self.custom_offset_s),
+        }
+    }
+
+    /// Čas pro jízdu: PC čas posunutý podle zdroje času (epoch ms zůstává z PC – časovače).
+    pub fn adjust_now(&self, pc: Now) -> Now {
+        let off = self.clock_offset_s();
+        if off == 0.0 {
+            return pc;
+        }
+        Now { epoch_ms: pc.epoch_ms, day_sec: (pc.day_sec + off).rem_euclid(86_400.0) }
+    }
+
+    /// Čas dne ze hry (RailDriver). `now` je už posunutý čas jízdy.
+    pub fn apply_game_time(&mut self, game_day_sec: f64, now: Now) {
+        let pc = now.day_sec - self.clock_offset_s();
+        self.game_offset_s = Some(wrap_day_diff(game_day_sec - pc));
+        self.game_time_at = Some(now.epoch_ms);
     }
 
     /// Hlášení „zastavíme“ lze pustit jen při jízdě k zastávce na znamení.

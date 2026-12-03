@@ -1,7 +1,7 @@
 // Příkazy pro jádro – jen z okna aplikace (Tauri). Stránky /obs a /panel jsou jen pro čtení.
 import { invoke } from "@tauri-apps/api/core";
 import type { ScreenKind, TrainSummary } from "./types";
-import type { DataSource } from "./store";
+import type { DataSource, TimeSource } from "./store";
 
 export type Action =
   | { type: "loadRoute"; number: string; variantId?: string | null }
@@ -27,7 +27,9 @@ export type Action =
   | { type: "jumpToStation"; index: number }
   | { type: "forceDepart" }
   | { type: "playZastavime" }
-  | { type: "playOperative"; kind: string; reason: string | null; label: string };
+  | { type: "playOperative"; kind: string; reason: string | null; label: string }
+  | { type: "setTimeSource"; value: TimeSource }
+  | { type: "setCustomTime"; daySec: number };
 
 export function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;

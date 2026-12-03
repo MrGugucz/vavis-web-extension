@@ -4,6 +4,7 @@ import { Pause, Play, RotateCcw, SkipForward, Flag, ArrowRight } from "lucide-re
 import { useVavis } from "@/lib/vavis/store";
 import { sendAction } from "@/lib/vavis/actions";
 import { Btn, Segmented, Switch } from "./ui";
+import { ClockControl } from "./ClockControl";
 
 const FEED_HOLD_MS = 10000;
 const SCALES = [1, 5, 10, 30, 60, 120, 300];
@@ -69,6 +70,7 @@ export function RideControls() {
             <ArrowRight /> Odjezd ze stanice
           </Btn>
         )}
+        {sim ? null : <ClockControl />}
         <span className="flex-1" />
         <form
           className="flex items-center gap-2 compact:hidden"

@@ -12,6 +12,14 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 const DLL_TAIL: &str = r"RailWorks\plugins\RailDriver64.dll";
 pub const GPS_LAT_ID: i32 = 400;
 pub const GPS_LON_ID: i32 = 401;
+/// Čas dne ve hře: hodiny, minuty, sekundy (virtuální ID jako 400/401; viz py-raildriver get_current_time).
+pub const TIME_IDS: [i32; 3] = [406, 407, 408];
+
+/// Surové h/m/s z DLL → sekundy od půlnoci; mimo rozsah (−99 = nedostupné) → None.
+pub fn game_time_of_day(h: f32, m: f32, s: f32) -> Option<f64> {
+    let ok = |v: f32, max: f32| v.is_finite() && v >= 0.0 && v < max;
+    (ok(h, 24.0) && ok(m, 60.0) && ok(s, 61.0)).then(|| h.floor() as f64 * 3600.0 + m.floor() as f64 * 60.0 + s as f64)
+}
 const MPH_TO_KMH: f64 = 1.609344;
 
 /// Obvyklá umístění DLL (disky C–N, knihovny Steamu).
@@ -203,6 +211,10 @@ fn run(path: Arc<Mutex<Option<PathBuf>>>, changed: Arc<AtomicBool>, stop: Arc<At
             let t = normalize_telemetry(d.value(GPS_LAT_ID), d.value(GPS_LON_ID), sp, epoch_ms());
             if let Some(t) = &t {
                 engine.send(EngineMsg::Telemetry(t.clone()));
+                // čas jen při jízdě (telemetrie platí) – v menu hry by byl nesmyslný
+                if let Some(day) = game_time_of_day(d.value(TIME_IDS[0]), d.value(TIME_IDS[1]), d.value(TIME_IDS[2])) {
+                    engine.send(EngineMsg::GameTime(day));
+                }
             }
             status.last_value = t;
         }
