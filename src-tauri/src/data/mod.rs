@@ -2,6 +2,7 @@
 pub mod parse;
 
 use crate::format::{format_sec, haversine_km, shorten_station_name};
+use crate::announce::AnnounceVoice;
 use crate::model::{Connection, RouteStop, TrainRoute, TrainSummary, TrainVariantSummary};
 use parse::*;
 use serde::{Deserialize, Serialize};
@@ -127,6 +128,19 @@ impl VavisData {
                 })
                 .collect(),
         }
+    }
+
+    /// Jazyky a znělka varianty vlaku pro hlášení. Trasa z VAVIS.exe nemá číslo varianty („feed“),
+    /// proto se pak vezme varianta, která danou stanicí projíždí.
+    pub fn voice_spec(&self, number: &str, variant_id: &str, sr70: &str) -> Option<AnnounceVoice> {
+        let train = self.trains.get(number)?;
+        let variant = train
+            .variants
+            .iter()
+            .find(|v| v.id == variant_id)
+            .or_else(|| train.variants.iter().find(|v| v.stops.iter().any(|s| s.sr70 == sr70)))
+            .or_else(|| train.variants.first())?;
+        Some(AnnounceVoice { languages: variant.languages.clone(), gong: variant.gong.clone() })
     }
 
     pub fn build_route(&self, number: &str, variant_id: Option<&str>) -> Option<TrainRoute> {

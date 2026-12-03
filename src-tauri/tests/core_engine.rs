@@ -172,3 +172,36 @@ fn snapshot_has_camel_case_keys() {
     assert_eq!(j["phase"], "atOrigin");
     assert_eq!(j["activeScreen"]["kind"], "originList");
 }
+
+#[test]
+fn hybrid_manual_request_press_survives_feed_until_station_changes() {
+    let mut s = VavisState::default();
+    s.apply(Action::SetSource { value: DataSource::Hybrid }, None, now(0, T8));
+    let mut f = feed(FeedState::OnRoute, StationType::OnRoute, "101");
+    f.request = true; // VAVIS.exe: příští stanice je na znamení, tlačítko ale nemá
+    s.apply_feed(&f, &HashMap::new(), now(0, T8 + 60.0));
+    let fx = s.apply(Action::SetRequestPressed { value: true }, None, now(100, T8 + 61.0));
+    assert!(matches!(fx.as_slice(), [Effect::Announce(r)] if r.train_number == "1"), "{fx:?}");
+    // další zprávy z VAVIS.exe (RequestStopPressed=No) stisk nezruší a hlášení se neopakuje
+    let fx = s.apply_feed(&f, &HashMap::new(), now(1_000, T8 + 62.0));
+    assert!(s.sim.request_pressed);
+    assert!(fx.is_empty(), "{fx:?}");
+    // příjezd do stanice stisk zruší
+    let mut at = feed(FeedState::AtStation, StationType::OnRoute, "101");
+    at.request = true;
+    s.apply_feed(&at, &HashMap::new(), now(2_000, T8 + 600.0));
+    assert!(!s.sim.request_pressed);
+}
+
+#[test]
+fn hybrid_manual_request_can_be_released() {
+    let mut s = VavisState::default();
+    s.apply(Action::SetSource { value: DataSource::Hybrid }, None, now(0, T8));
+    let mut f = feed(FeedState::OnRoute, StationType::OnRoute, "101");
+    f.request = true;
+    s.apply_feed(&f, &HashMap::new(), now(0, T8 + 60.0));
+    s.apply(Action::SetRequestPressed { value: true }, None, now(100, T8 + 61.0));
+    s.apply(Action::SetRequestPressed { value: false }, None, now(200, T8 + 62.0));
+    s.apply_feed(&f, &HashMap::new(), now(1_000, T8 + 63.0));
+    assert!(!s.sim.request_pressed);
+}

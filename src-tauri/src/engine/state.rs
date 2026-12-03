@@ -81,6 +81,9 @@ pub struct AnnounceRequest {
     pub sr70: String,
     pub station_name: String,
     pub category: String,
+    /// Číslo vlaku a varianta – podle nich se v TimeTable.xml dohledají jazyky a znělka.
+    pub train_number: String,
+    pub variant_id: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -154,6 +157,10 @@ pub struct VavisState {
     pub last_screen_key: String,
     #[serde(skip)]
     pub auto_announced: std::collections::HashSet<String>,
+    /// Signalizace stisknutá v aplikaci v režimu VAVIS.exe (VAVIS sám tlačítko nemá).
+    /// Feed ji nepřepíše; zruší se, až se změní stanice, fáze jízdy nebo vlak.
+    #[serde(skip)]
+    pub request_manual: bool,
 }
 
 impl Default for VavisState {
@@ -188,6 +195,7 @@ impl Default for VavisState {
             rotate_acc_ms: 0.0,
             last_screen_key: String::new(),
             auto_announced: Default::default(),
+            request_manual: false,
         }
     }
 }
@@ -278,6 +286,7 @@ impl VavisState {
             Action::SetRequestPressed { value } => {
                 let prev = self.sim.request_pressed;
                 self.sim.request_pressed = value;
+                self.request_manual = value && self.source == DataSource::Hybrid;
                 fx.extend(self.auto_announce_effect(prev));
             }
             Action::SetWaiting { value } => self.waiting = value,
@@ -294,6 +303,7 @@ impl VavisState {
             Action::SetSource { value } => {
                 let had_route = self.sim.route.is_some();
                 self.source = value;
+                self.request_manual = false;
                 if value == DataSource::Hybrid {
                     self.running = false;
                     self.sim.route = None;
@@ -341,7 +351,13 @@ impl VavisState {
             return None;
         }
         let stop = route.stops.get(self.sim.current)?;
-        Some(AnnounceRequest { sr70: stop.sr70.clone(), station_name: stop.name.clone(), category: route.category.clone() })
+        Some(AnnounceRequest {
+            sr70: stop.sr70.clone(),
+            station_name: stop.name.clone(),
+            category: route.category.clone(),
+            train_number: route.number.clone(),
+            variant_id: route.variant_id.clone(),
+        })
     }
 
     /// Automatické hlášení po stisku signalizace – jen hrana false→true, jednou na stanici.
@@ -558,6 +574,7 @@ impl VavisState {
             self.connections_delay.clear();
             self.sim.request_override = None;
             self.sim.request_pressed = false;
+            self.request_manual = false;
             self.gps_anchor = None;
             self.feed_updated_at = Some(now.epoch_ms);
             return Vec::new();
@@ -631,7 +648,10 @@ impl VavisState {
             self.sim.position_km = station_km;
         }
         self.sim.request_override = Some(feed.request);
-        self.sim.request_pressed = feed.request_pressed;
+        if ctx_changed {
+            self.request_manual = false;
+        }
+        self.sim.request_pressed = feed.request_pressed || self.request_manual;
         self.feed_updated_at = Some(now.epoch_ms);
         let mut fx = Vec::new();
         fx.extend(self.auto_announce_effect(was_pressed));

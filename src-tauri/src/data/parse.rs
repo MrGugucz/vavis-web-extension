@@ -28,6 +28,8 @@ pub struct VariantRaw {
     pub id: String,
     pub name: String,
     pub gong: String,
+    /// Jazyky hlášení v pořadí z `<languages>` (CZ, GB, D).
+    pub languages: Vec<String>,
     pub stops: Vec<StopRaw>,
 }
 
@@ -170,8 +172,15 @@ pub fn parse_timetable(
                 id: a.get("id").map(|s| s.to_string()).unwrap_or_else(|| (count + 1).to_string()),
                 name: a.get("name").copied().unwrap_or("").to_string(),
                 gong: a.get("gong").copied().unwrap_or("").to_string(),
+                languages: Vec::new(),
                 stops: Vec::new(),
             });
+            continue;
+        }
+        if let (Some(rest), Some(v)) = (t.strip_prefix("<language>"), variant.as_mut()) {
+            if let Some(lang) = rest.split("</language>").next().map(str::trim).filter(|l| !l.is_empty()) {
+                v.languages.push(lang.to_uppercase());
+            }
             continue;
         }
         if t.starts_with("</Variant>") {

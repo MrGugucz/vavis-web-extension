@@ -42,21 +42,21 @@ fn rel(rb: &Path, v: &[PathBuf]) -> Vec<String> {
 fn compose_with_humoreska_for_fast_trains() {
     let (_d, cfg, rb) = setup();
     assert_eq!(cfg.selected_composition, "Bee238");
-    let v = compose_zastavime(&cfg, &rb, "5100007", "R").unwrap();
+    let v = compose_zastavime(&cfg, &rb, "5100007", "R", &AnnounceVoice::default()).unwrap();
     assert_eq!(rel(&rb, &v), ["CZ3/Znelky/humoreska.mp3", "CZ3/Slova/prististanice.mp3", "CZ3/R4/5100007.mp3", "CZ3/Slova/zastavime.mp3"]);
 }
 
 #[test]
 fn compose_with_gong_for_os() {
     let (_d, cfg, rb) = setup();
-    let v = compose_zastavime(&cfg, &rb, "5100007", "Os").unwrap();
+    let v = compose_zastavime(&cfg, &rb, "5100007", "Os", &AnnounceVoice::default()).unwrap();
     assert_eq!(rel(&rb, &v)[0], "CZ3/Znelky/gong.mp3");
 }
 
 #[test]
 fn missing_station_file_is_error() {
     let (_d, cfg, rb) = setup();
-    match compose_zastavime(&cfg, &rb, "999", "Os") {
+    match compose_zastavime(&cfg, &rb, "999", "Os", &AnnounceVoice::default()) {
         Err(AnnounceError::MissingFile(p)) => assert!(p.ends_with("R4/999.mp3")),
         other => panic!("{other:?}"),
     }
@@ -167,11 +167,18 @@ fn restart_of_same_route_announces_again() {
 
 #[test]
 fn announcement_without_vavis_dir_is_clear_error() {
-    let req = AnnounceRequest { sr70: "5100007".into(), station_name: "X".into(), category: "Os".into() };
-    let err = announcement_files(None, &req).unwrap_err();
+    let req = AnnounceRequest {
+        sr70: "5100007".into(),
+        station_name: "X".into(),
+        category: "Os".into(),
+        train_number: "1".into(),
+        variant_id: "1".into(),
+    };
+    let voice = AnnounceVoice::default();
+    let err = announcement_files(None, &req, &voice).unwrap_err();
     assert!(err.contains("Složka VAVIS"), "{err}");
     let (d, _cfg, _rb) = setup();
-    assert_eq!(announcement_files(Some(d.path()), &req).unwrap().len(), 4);
+    assert_eq!(announcement_files(Some(d.path()), &req, &voice).unwrap().len(), 4);
 }
 
 #[test]
@@ -180,4 +187,112 @@ fn test_announcement_is_humoreska_and_praha_hl_n() {
     std::fs::write(rb.join("CZ3/R4/5457076.mp3"), b"").unwrap();
     let v = compose_test_announcement(&cfg, &rb).unwrap();
     assert_eq!(rel(&rb, &v), ["CZ3/Znelky/humoreska.mp3", "CZ3/Slova/prististanice.mp3", "CZ3/R4/5457076.mp3", "CZ3/Slova/zastavime.mp3"]);
+}
+
+fn touch(rb: &Path, files: &[&str]) {
+    for f in files {
+        let p = rb.join(format!("{f}.mp3"));
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, b"").unwrap();
+    }
+}
+
+fn voice(langs: &[&str], gong: &str) -> AnnounceVoice {
+    AnnounceVoice { languages: langs.iter().map(|l| l.to_string()).collect(), gong: gong.into() }
+}
+
+#[test]
+fn timetable_variant_has_languages_and_gong() {
+    let xml = r#"<Trains>
+  <Train number="70">
+    <Variant id="1" name="Vindobona" gong="humoreska">
+      <languages>
+        <language>CZ</language>
+        <language>GB</language>
+        <language>D</language>
+      </languages>
+      <stops>
+        <Stop sr70="5433425" category="RLJ" deptime="08:07:00" />
+        <Stop sr70="5457076" arrtime="11:15:00" />
+      </stops>
+    </Variant>
+  </Train>
+</Trains>"#;
+    let (trains, _) = vavis_web_extension::data::parse::parse_timetable(xml, &HashSet::new());
+    let v = &trains["70"].variants[0];
+    assert_eq!(v.languages, ["CZ", "GB", "D"]);
+    assert_eq!(v.gong, "humoreska");
+    assert_eq!(v.stops.len(), 2);
+}
+
+#[test]
+fn compose_in_timetable_languages_skips_missing_folder() {
+    let (_d, cfg, rb) = setup();
+    touch(&rb, &["GB2/Slova/tnsi", "GB2/R4/5100007"]);
+    // Bee238 má CZ3 a GB2 – němčina (D) nemá složku, vynechá se
+    let v = compose_zastavime(&cfg, &rb, "5100007", "Os", &voice(&["CZ", "GB", "D"], "")).unwrap();
+    assert_eq!(
+        rel(&rb, &v),
+        ["CZ3/Znelky/gong.mp3", "CZ3/Slova/prististanice.mp3", "CZ3/R4/5100007.mp3", "CZ3/Slova/zastavime.mp3", "GB2/Slova/tnsi.mp3", "GB2/R4/5100007.mp3"]
+    );
+}
+
+#[test]
+fn foreign_language_without_station_file_is_skipped() {
+    let (_d, cfg, rb) = setup();
+    touch(&rb, &["GB2/Slova/tnsi"]);
+    let v = compose_zastavime(&cfg, &rb, "5100007", "Os", &voice(&["CZ", "GB"], "")).unwrap();
+    assert_eq!(v.len(), 4, "jen česká část: {:?}", rel(&rb, &v));
+}
+
+#[test]
+fn english_only_has_no_gong() {
+    let (_d, cfg, rb) = setup();
+    touch(&rb, &["GB2/Slova/tnsi", "GB2/R4/5100007"]);
+    let v = compose_zastavime(&cfg, &rb, "5100007", "R", &voice(&["GB"], "humoreska")).unwrap();
+    assert_eq!(rel(&rb, &v), ["GB2/Slova/tnsi.mp3", "GB2/R4/5100007.mp3"]);
+}
+
+#[test]
+fn no_folder_for_any_language_is_error() {
+    let (_d, cfg, rb) = setup();
+    match compose_zastavime(&cfg, &rb, "5100007", "Os", &voice(&["D"], "")) {
+        Err(AnnounceError::NoLanguageFolder(l)) => assert_eq!(l, ["D"]),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn gong_rules_follow_vavis() {
+    let v = |folders: &str, gong: &str, hum: bool| Vehicle {
+        lang_folders: folders.split(',').map(String::from).collect(),
+        gong_type: gong.into(),
+        humoreska: hum,
+    };
+    let (a, b) = (v("CZ3", "", false), v("CZ3", "gong1", true));
+    // humoreska stačí u kteréhokoli vozu, platí jen pro rychlíkové kategorie
+    assert_eq!(pick_gong(&[&a, &b], "R", "gong2"), "humoreska");
+    // gongType prvního vozu, který ho má, má přednost před jízdním řádem
+    assert_eq!(pick_gong(&[&a, &b], "Os", "gong2"), "gong1");
+    // vůz znělku neurčuje → gong z jízdního řádu, jinak „gong“
+    assert_eq!(pick_gong(&[&a], "Os", "gong4"), "gong4");
+    assert_eq!(pick_gong(&[&a], "Os", ""), "gong");
+}
+
+#[test]
+fn lang_folder_matches_language_and_number_only() {
+    let v = Vehicle { lang_folders: vec!["GB2".into(), "CZ5".into(), "DZ1".into()], gong_type: String::new(), humoreska: false };
+    assert_eq!(lang_folder(&[&v], "CZ"), Some("CZ5"));
+    assert_eq!(lang_folder(&[&v], "GB"), Some("GB2"));
+    assert_eq!(lang_folder(&[&v], "D"), None);
+}
+
+#[test]
+fn default_language_from_config_when_timetable_has_none() {
+    let cfg = VavisConfig::parse(&CONFIG.replace("<config>", "<config><defaultLanguage>GB</defaultLanguage>")).unwrap();
+    assert_eq!(cfg.default_language, "GB");
+    let (_d, _c, rb) = setup();
+    touch(&rb, &["GB2/Slova/tnsi", "GB2/R4/5100007"]);
+    let v = compose_zastavime(&cfg, &rb, "5100007", "Os", &AnnounceVoice::default()).unwrap();
+    assert_eq!(rel(&rb, &v)[0], "GB2/Slova/tnsi.mp3");
 }

@@ -11,7 +11,7 @@ const STEPS = ["Vítej", "Složka VAVIS", "RailDriver", "Zvuk", "OBS a mobil", "
 
 const KEYS: [string, string][] = [
   ["F1", "Hlášení „Příští stanice …, zastavíme“"],
-  ["F2", "Signalizace – stisk tlačítka „zastavit na znamení“ (v simulaci)"],
+  ["F2", "Signalizace – stisk tlačítka „zastavit na znamení“ (i s VAVIS.exe)"],
   ["F3", "Čekání na přípoj – zobrazit / skrýt"],
   ["F4", "WC mimo provoz – zobrazit / skrýt"],
   ["F5", "Operativní zpráva – otevře pohled Zprávy"],

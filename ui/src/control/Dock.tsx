@@ -46,7 +46,7 @@ export function Dock({ onOpenMessages }: { onOpenMessages: () => void }) {
   const actions = useRef<Record<string, () => void>>({});
   actions.current = {
     F1: () => s.canAnnounce && sendAction({ type: "playZastavime" }),
-    F2: () => !hybrid && requestActive && sendAction({ type: "setRequestPressed", value: !s.requestPressed }),
+    F2: () => requestActive && sendAction({ type: "setRequestPressed", value: !s.requestPressed }),
     F3: () => sendAction({ type: "setWaiting", value: !s.waiting }),
     F4: () => sendAction({ type: "setWcBroken", value: !s.wcBroken }),
     F5: () => onOpenMessages(),
@@ -99,11 +99,11 @@ export function Dock({ onOpenMessages }: { onOpenMessages: () => void }) {
       <Key
         k="F2"
         on={s.requestPressed}
-        disabled={hybrid || !requestActive}
-        title={hybrid ? "Signalizaci posílá VAVIS.exe" : !requestActive ? "Příští stanice není na znamení" : undefined}
+        disabled={!requestActive}
+        title={!requestActive ? "Příští stanice není na znamení" : hybrid ? "Stisk vydrží do příjezdu do stanice" : undefined}
         icon={<Bell />}
         label="Signalizace"
-        sub={s.requestPressed ? "stisknuta" : hybrid ? "ze VAVIS.exe" : "nestisknuta"}
+        sub={s.requestPressed ? "stisknuta" : "nestisknuta"}
         onPress={actions.current.F2}
       />
       <Key k="F3" on={s.waiting} icon={<Clock />} label="Čekání na přípoj" sub={s.waiting ? "zobrazeno" : "vypnuto"} onPress={actions.current.F3} />

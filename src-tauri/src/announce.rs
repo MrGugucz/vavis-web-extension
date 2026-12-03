@@ -12,6 +12,7 @@ pub const HUMORESKA_CATEGORIES: [&str; 7] = ["EC", "IC", "R", "Ex", "EIP", "ECE"
 #[derive(Clone, Debug, PartialEq)]
 pub struct Vehicle {
     pub lang_folders: Vec<String>,
+    /// Prázdné = vůz znělku neurčuje (pak platí `gong` z jízdního řádu).
     pub gong_type: String,
     pub humoreska: bool,
 }
@@ -19,15 +20,24 @@ pub struct Vehicle {
 #[derive(Clone, Debug, Default)]
 pub struct VavisConfig {
     pub selected_composition: String,
+    /// `<defaultLanguage>` – jazyk hlášení, když varianta vlaku žádné jazyky neuvádí.
+    pub default_language: String,
     /// id soupravy → typy vozidel
     pub compositions: HashMap<String, Vec<String>>,
     pub vehicles: HashMap<String, Vehicle>,
 }
 
+/// Co o hlášení říká jízdní řád (TimeTable.xml, `<Variant gong="…">` a `<languages>`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AnnounceVoice {
+    pub languages: Vec<String>,
+    pub gong: String,
+}
+
 #[derive(Debug)]
 pub enum AnnounceError {
     Config(String),
-    NoCzechFolder,
+    NoLanguageFolder(Vec<String>),
     MissingFile(PathBuf),
 }
 
@@ -35,7 +45,7 @@ impl std::fmt::Display for AnnounceError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             AnnounceError::Config(e) => write!(f, "Config.xml: {e}"),
-            AnnounceError::NoCzechFolder => write!(f, "Souprava nemá českou zvukovou složku (CZ…)"),
+            AnnounceError::NoLanguageFolder(l) => write!(f, "Souprava nemá v Config.xml zvukovou složku pro jazyk {}", l.join(", ")),
             AnnounceError::MissingFile(p) => write!(f, "Chybí zvukový soubor {}", p.display()),
         }
     }
@@ -53,6 +63,7 @@ impl VavisConfig {
         for n in doc.descendants().filter(|n| n.is_element()) {
             match n.tag_name().name() {
                 "selectedComposition" => cfg.selected_composition = n.attribute("id").unwrap_or("").into(),
+                "defaultLanguage" => cfg.default_language = n.text().unwrap_or("").trim().to_uppercase(),
                 "composition" => {
                     let types = n.children().filter(|c| c.has_tag_name("vehicle")).filter_map(|c| c.attribute("type").map(String::from)).collect();
                     cfg.compositions.insert(n.attribute("id").unwrap_or("").into(), types);
@@ -60,7 +71,7 @@ impl VavisConfig {
                 "vehicle" if n.parent().is_some_and(|p| p.has_tag_name("vehicles")) => {
                     let v = Vehicle {
                         lang_folders: n.attribute("langFolders").unwrap_or("").split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect(),
-                        gong_type: n.attribute("gongType").unwrap_or("gong").into(),
+                        gong_type: n.attribute("gongType").unwrap_or("").trim().into(),
                         humoreska: n.attribute("Humoreska").is_some_and(|h| h.eq_ignore_ascii_case("true")),
                     };
                     cfg.vehicles.insert(n.attribute("type").unwrap_or("").into(), v);
@@ -71,40 +82,88 @@ impl VavisConfig {
         Ok(cfg)
     }
 
-    /// Vozidlo vybrané soupravy (první vůz soupravy).
-    pub fn selected_vehicle(&self) -> Option<&Vehicle> {
-        let first = self.compositions.get(&self.selected_composition)?.first()?;
-        self.vehicles.get(first)
+    /// Vozy vybrané soupravy (`selectedComposition`), v pořadí řazení.
+    pub fn selected_vehicles(&self) -> Result<Vec<&Vehicle>, AnnounceError> {
+        let not_found = || AnnounceError::Config(format!("souprava {} nenalezena", self.selected_composition));
+        let types = self.compositions.get(&self.selected_composition).ok_or_else(not_found)?;
+        let v: Vec<&Vehicle> = types.iter().filter_map(|t| self.vehicles.get(t)).collect();
+        if v.is_empty() {
+            return Err(not_found());
+        }
+        Ok(v)
     }
 }
 
-/// Seznam mp3 k přehrání (v pořadí). Chybějící soubor = chyba, nic se nepřehraje.
-pub fn compose_zastavime(cfg: &VavisConfig, rawbank: &Path, sr70: &str, category: &str) -> Result<Vec<PathBuf>, AnnounceError> {
-    let veh = cfg.selected_vehicle().ok_or_else(|| AnnounceError::Config(format!("souprava {} nenalezena", cfg.selected_composition)))?;
-    let lang = veh.lang_folders.iter().find(|l| l.starts_with("CZ")).ok_or(AnnounceError::NoCzechFolder)?;
-    let gong = if veh.humoreska && HUMORESKA_CATEGORIES.contains(&category) { "humoreska".to_string() } else { veh.gong_type.clone() };
-    let base = rawbank.join(lang);
-    let files: Vec<PathBuf> = [format!("Znelky/{gong}"), "Slova/prististanice".into(), format!("R4/{sr70}"), "Slova/zastavime".into()]
-        .iter()
-        .map(|f| base.join(format!("{f}.mp3")))
-        .collect();
-    if let Some(missing) = files.iter().find(|p| !p.exists()) {
-        return Err(AnnounceError::MissingFile(missing.clone()));
+/// Složka RawBank pro jazyk: první z `langFolders` vozů soupravy, která je „jazyk + číslo“ (CZ → CZ3, GB → GB2).
+pub fn lang_folder<'a>(vehicles: &[&'a Vehicle], lang: &str) -> Option<&'a str> {
+    vehicles.iter().flat_map(|v| v.lang_folders.iter()).map(String::as_str).find(|f| {
+        f.len() > lang.len() && f[..lang.len()].eq_ignore_ascii_case(lang) && f[lang.len()..].chars().all(|c| c.is_ascii_digit())
+    })
+}
+
+/// Znělka jako v `Announcements.cs` (PlayGong): humoreska pro rychlíky, má-li ji některý vůz povolenou;
+/// jinak `gongType` prvního vozu, který ho má; jinak `gong` varianty z jízdního řádu; jinak „gong“.
+pub fn pick_gong(vehicles: &[&Vehicle], category: &str, variant_gong: &str) -> String {
+    if vehicles.iter().any(|v| v.humoreska) && HUMORESKA_CATEGORIES.contains(&category) {
+        return "humoreska".into();
     }
-    Ok(files)
+    vehicles
+        .iter()
+        .map(|v| v.gong_type.as_str())
+        .find(|g| !g.is_empty())
+        .or(Some(variant_gong).filter(|g| !g.is_empty()))
+        .unwrap_or("gong")
+        .into()
+}
+
+fn mp3s(base: &Path, parts: &[String]) -> Vec<PathBuf> {
+    parts.iter().map(|f| base.join(format!("{f}.mp3"))).collect()
+}
+
+/// Seznam mp3 k přehrání (v pořadí) – hlášení „Příští stanice …, zastavíme“ ve všech jazycích varianty,
+/// jako `Odjezd` v `Announcements.cs`: CZ = znělka + příští stanice + stanice + zastavíme, GB = „The next stop is“ + stanice,
+/// D = „Nächster Halt“ + stanice. Jazyk, pro který souprava nemá složku, se vynechá (jako VAVIS).
+/// Chybí-li soubor české části, je to chyba a nehraje nic; chybí-li u cizího jazyka, vynechá se jen ten jazyk.
+pub fn compose_zastavime(cfg: &VavisConfig, rawbank: &Path, sr70: &str, category: &str, voice: &AnnounceVoice) -> Result<Vec<PathBuf>, AnnounceError> {
+    let vehicles = cfg.selected_vehicles()?;
+    let languages: Vec<String> = if voice.languages.is_empty() {
+        vec![if cfg.default_language.is_empty() { "CZ".to_string() } else { cfg.default_language.clone() }]
+    } else {
+        voice.languages.iter().map(|l| l.trim().to_uppercase()).collect()
+    };
+    let station = format!("R4/{sr70}");
+    let mut out = Vec::new();
+    for lang in &languages {
+        let Some(folder) = lang_folder(&vehicles, lang) else { continue };
+        let parts: Vec<String> = match lang.as_str() {
+            "CZ" => vec![format!("Znelky/{}", pick_gong(&vehicles, category, &voice.gong)), "Slova/prististanice".into(), station.clone(), "Slova/zastavime".into()],
+            "GB" => vec!["Slova/tnsi".into(), station.clone()],
+            "D" => vec!["Slova/dnhi2".into(), station.clone()],
+            _ => continue,
+        };
+        let files = mp3s(&rawbank.join(folder), &parts);
+        if let Some(missing) = files.iter().find(|p| !p.exists()) {
+            if lang == "CZ" {
+                return Err(AnnounceError::MissingFile(missing.clone()));
+            }
+            continue;
+        }
+        out.extend(files);
+    }
+    if out.is_empty() {
+        return Err(AnnounceError::NoLanguageFolder(languages));
+    }
+    Ok(out)
 }
 
 /// Zkušební hlášení pro průvodce: Humoreska + „Příští stanice Praha hlavní nádraží, zastavíme“.
 pub const TEST_STATION_SR70: &str = "5457076";
 
 pub fn compose_test_announcement(cfg: &VavisConfig, rawbank: &Path) -> Result<Vec<PathBuf>, AnnounceError> {
-    let veh = cfg.selected_vehicle().ok_or_else(|| AnnounceError::Config(format!("souprava {} nenalezena", cfg.selected_composition)))?;
-    let lang = veh.lang_folders.iter().find(|l| l.starts_with("CZ")).ok_or(AnnounceError::NoCzechFolder)?;
-    let base = rawbank.join(lang);
-    let files: Vec<PathBuf> = ["Znelky/humoreska".to_string(), "Slova/prististanice".into(), format!("R4/{TEST_STATION_SR70}"), "Slova/zastavime".into()]
-        .iter()
-        .map(|f| base.join(format!("{f}.mp3")))
-        .collect();
+    let vehicles = cfg.selected_vehicles()?;
+    let folder = lang_folder(&vehicles, "CZ").ok_or_else(|| AnnounceError::NoLanguageFolder(vec!["CZ".into()]))?;
+    let parts = ["Znelky/humoreska".to_string(), "Slova/prististanice".into(), format!("R4/{TEST_STATION_SR70}"), "Slova/zastavime".into()];
+    let files = mp3s(&rawbank.join(folder), &parts);
     if let Some(missing) = files.iter().find(|p| !p.exists()) {
         return Err(AnnounceError::MissingFile(missing.clone()));
     }
@@ -270,14 +329,19 @@ impl Announcer {
 
 /// Vyřizuje efekty `Announce` z jádra: složí hlášení z RawBank a přehraje ho.
 /// Soubory hlášení pro požadavek; složka VAVIS se čte až v okamžiku hlášení (může se změnit v Nastavení).
-pub fn announcement_files(vavis_dir: Option<&Path>, req: &AnnounceRequest) -> Result<Vec<PathBuf>, String> {
+/// `voice` = jazyky a znělka varianty z jízdního řádu; bez dat jízdního řádu se hlásí ve výchozím jazyce z Config.xml.
+pub fn announcement_files(vavis_dir: Option<&Path>, req: &AnnounceRequest, voice: &AnnounceVoice) -> Result<Vec<PathBuf>, String> {
     let dir = vavis_dir.ok_or_else(|| "Složka VAVIS není nastavena (Nastavení → Složka VAVIS)".to_string())?;
     let cfg = VavisConfig::load(dir).map_err(|e| e.to_string())?;
-    compose_zastavime(&cfg, &dir.join("RawBank"), &req.sr70, &req.category).map_err(|e| e.to_string())
+    compose_zastavime(&cfg, &dir.join("RawBank"), &req.sr70, &req.category, voice).map_err(|e| e.to_string())
 }
+
+/// Data jízdního řádu sdílená s aplikací (načítají se na pozadí, po změně složky VAVIS se vymění).
+pub type DataSlot = Arc<Mutex<Option<Arc<crate::data::VavisData>>>>;
 
 pub fn spawn_announce_service(
     vavis_dir: tokio::sync::watch::Receiver<Option<PathBuf>>,
+    data: DataSlot,
     engine: EngineHandle,
     output_device: Option<String>,
 ) -> Arc<AnnouncerHandle> {
@@ -292,7 +356,11 @@ pub fn spawn_announce_service(
             let Effect::Announce(req) = e else { continue };
             let dir = vavis_dir.borrow().clone();
             let r = req.clone();
-            let res = tokio::task::spawn_blocking(move || announcement_files(dir.as_deref(), &r))
+            let timetable = data.lock().ok().and_then(|d| d.clone());
+            let res = tokio::task::spawn_blocking(move || {
+                let voice = timetable.and_then(|t| t.voice_spec(&r.train_number, &r.variant_id, &r.sr70)).unwrap_or_default();
+                announcement_files(dir.as_deref(), &r, &voice)
+            })
                 .await
                 .unwrap_or_else(|e| Err(e.to_string()));
             match res {

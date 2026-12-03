@@ -84,7 +84,7 @@ pub fn start() -> AppState {
     let feed = VavisFeed::spawn(settings.ws_url.clone(), traindata_path(&vavis), engine.clone());
     let raildriver = RailDriver::spawn(settings.dll_path.clone(), engine.clone());
     let (vavis_dir, dir_rx) = tokio::sync::watch::channel(vavis.clone());
-    let announcer = spawn_announce_service(dir_rx, engine.clone(), settings.audio_device.clone());
+    let announcer = spawn_announce_service(dir_rx, data.clone(), engine.clone(), settings.audio_device.clone());
 
     // efekty jádra, které patří jinam (změna adresy feedu)
     let mut fx = engine.subscribe_effects();
