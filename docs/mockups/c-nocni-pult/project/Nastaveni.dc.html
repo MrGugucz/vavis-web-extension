@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>VAVIS Web Extension – Nastavení</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070E20}
+a{color:#7FCBF2}a:hover{color:#B5E2FA}
+button,input,select{font:inherit}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #070E20; color: #E8EEF9; font-family: 'Segoe UI Variable', Inter, system-ui, sans-serif; font-size: 14px">
+  <nav aria-label="Pohledy" style="width: 76px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; border-right: 1px solid #1E2E52; background: #0A1530">
+    <a href="Main.dc.html" style="width: 60px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 0; border-radius: 10px; color: #9AABC9; text-decoration: none; font-size: 11px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"></rect><path d="M5 11h14M9 21l-2-3M15 21l2-3"></path></svg>
+      Jízda
+    </a>
+    <a href="#" style="width: 60px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 0; border-radius: 10px; color: #9AABC9; text-decoration: none; font-size: 11px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      Zprávy
+    </a>
+    <a href="#" style="width: 60px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 0; border-radius: 10px; color: #9AABC9; text-decoration: none; font-size: 11px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M17 20h3v-3"></path></svg>
+      Sdílení
+    </a>
+    <div style="flex: 1 1 auto"></div>
+    <a href="#" aria-current="page" style="width: 60px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 0; border-radius: 10px; background: #13213F; color: #5CC3F2; text-decoration: none; font-size: 11px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg>
+      Nastavení
+    </a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px 40px">
+    <div style="max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+        <div>
+          <h1 style="margin: 0; font-size: 24px; font-weight: 700">Nastavení</h1>
+          <p style="margin: 4px 0 0; color: #9AABC9">Ukládá se samo. Port a zvukový výstup platí po restartu.</p>
+        </div>
+        <span style="font-size: 12.5px; color: #9AABC9">Verze 0.1.8 · aktuální</span>
+      </div>
+
+      <section aria-labelledby="s-data" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 32px; padding-top: 20px; border-top: 1px solid #1E2E52">
+        <div>
+          <h2 id="s-data" style="margin: 0 0 4px; font-size: 16px">Zdroje dat</h2>
+          <p style="margin: 0; color: #9AABC9; font-size: 13px">Složka VAVIS, VAVIS.exe a RailDriver na jednom místě – dřív samostatný pohled RailDriver.</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <label style="display: flex; flex-direction: column; gap: 6px; color: #9AABC9; font-size: 13px">Složka VAVIS
+            <span style="display: flex; gap: 8px">
+              <input value="D:\claude\VAVIS" readonly="readonly" style="flex: 1 1 auto; min-width: 0; padding: 9px 12px; border-radius: 8px; border: 1px solid #1E2E52; background: #13213F; color: #E8EEF9">
+              <button type="button" style="padding: 9px 14px; border-radius: 8px; border: 1px solid #1E2E52; background: #13213F; color: #E8EEF9; cursor: pointer">Vybrat…</button>
+            </span>
+          </label>
+          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+            <span style="display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #3FBF6A"></span>Data načtena z TimeTable.xml a Stations.xml</span>
+            <span style="display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #3FBF6A"></span>VAVIS.exe připojen · ws://localhost:5000/ws</span>
+            <span style="display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #E8A33D"></span>RailDriver64.dll nalezena, hra neběží</span>
+          </div>
+          <details style="color: #9AABC9; font-size: 13px">
+            <summary style="cursor: pointer">Pokročilé: adresa WebSocketu, cesta k DLL, seznam řadičů</summary>
+          </details>
+        </div>
+      </section>
+
+      <section aria-labelledby="s-zvuk" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 32px; padding-top: 20px; border-top: 1px solid #1E2E52">
+        <div>
+          <h2 id="s-zvuk" style="margin: 0 0 4px; font-size: 16px">Hlášení</h2>
+          <p style="margin: 0; color: #9AABC9; font-size: 13px">Hraje do vybraného výstupu, OBS ho zachytí se zvukem počítače.</p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px">
+          <label style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 6px; color: #9AABC9; font-size: 13px">Zvukový výstup
+            <select style="padding: 9px 12px; border-radius: 8px; border: 1px solid #1E2E52; background: #13213F; color: #E8EEF9"><option>Výchozí zařízení Windows</option></select>
+          </label>
+          <button type="button" style="padding: 9px 14px; border-radius: 8px; border: 1px solid #1E2E52; background: #13213F; color: #E8EEF9; cursor: pointer">Zkušební hlášení</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="s-keys" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 32px; padding-top: 20px; border-top: 1px solid #1E2E52">
+        <div>
+          <h2 id="s-keys" style="margin: 0 0 4px; font-size: 16px">Zkratky</h2>
+          <p style="margin: 0; color: #9AABC9; font-size: 13px">Globální fungují i ve hře – Windows je ale hře nepředá.</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div role="group" aria-label="Na znamení – další stisk" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: #9AABC9">
+            Na znamení, další stisk:
+            <span style="display: flex; padding: 3px; border-radius: 9px; border: 1px solid #1E2E52; background: #070E20">
+              <button type="button" onClick="{{ setToggle }}" style="border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600; background: {{tBg}}; color: {{tFg}}">zruší signalizaci</button>
+              <button type="button" onClick="{{ setRepeat }}" style="border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600; background: {{rBg}}; color: {{rFg}}">zopakuje hlášení</button>
+            </span>
+          </div>
+          <div style="border: 1px solid #1E2E52; border-radius: 10px; overflow: hidden">
+            <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid {{r.line}}; background: #0C1730">
+                <span style="flex: 1 1 160px; font-weight: 600">{{r.label}}</span>
+                <button type="button" style="min-width: 120px; padding: 7px 12px; border-radius: 8px; border: 1px solid #1E2E52; background: #13213F; color: #E8EEF9; font-family: 'Cascadia Mono', Consolas, monospace; cursor: pointer">{{r.key}}</button>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #9AABC9; cursor: pointer">
+                  <input type="checkbox" checked="{{ r.global }}" onChange="{{ r.flip }}"> globální
+                </label>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="s-app" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 32px; padding-top: 20px; border-top: 1px solid #1E2E52">
+        <div>
+          <h2 id="s-app" style="margin: 0 0 4px; font-size: 16px">Aplikace</h2>
+          <p style="margin: 0; color: #9AABC9; font-size: 13px">Server pro OBS a mobil, aktualizace, průvodce.</p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end">
+          <label style="display: flex; flex-direction: column; gap: 6px; color: #9AABC9; font-size: 13px">Port
+            <input value="8080" inputmode="numeric" style="width: 96px; padding: 9px 12px; border-radius: 8px; border: 1px solid #1E2E52; background: #13213F; color: #E8EEF9">
+          </label>
+          <button type="button" style="padding: 9px 14px; border-radius: 8px; border: 1px solid #1E2E52; background: #13213F; color: #E8EEF9; cursor: pointer">Zkontrolovat aktualizace</button>
+          <button type="button" style="padding: 9px 14px; border-radius: 8px; border: 1px solid #1E2E52; background: #13213F; color: #E8EEF9; cursor: pointer">Spustit průvodce znovu</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'toggle', global: { requestStop: true } };
+  }
+  renderVals() {
+    const t = this.state.mode === 'toggle';
+    const g = this.state.global;
+    const defs = [['requestStop', 'Na znamení', 'F1'], ['waiting', 'Čekání na přípoj', 'F2'], ['wc', 'WC mimo provoz', 'F3'], ['msg', 'Operativní zpráva', 'F4'], ['pin', 'Připnout obrazovku', 'F5']];
+    return {
+      setToggle: () => this.setState({ mode: 'toggle' }),
+      setRepeat: () => this.setState({ mode: 'repeat' }),
+      tBg: t ? '#1AA6E6' : 'transparent', tFg: t ? '#00243A' : '#9AABC9',
+      rBg: t ? 'transparent' : '#1AA6E6', rFg: t ? '#9AABC9' : '#00243A',
+      rows: defs.map(([id, label, key], i) => ({
+        label, key, global: !!g[id], line: i === 0 ? 'transparent' : '#1E2E52',
+        flip: () => this.setState({ global: { ...g, [id]: !g[id] } }),
+      })),
+    };
+  }
+}
+</script>
+</body>
+</html>
