@@ -11,6 +11,7 @@ pub mod network;
 pub mod server;
 pub mod engine;
 pub mod app;
+pub mod window_size;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -18,9 +19,11 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
-        // pamatuje si velikost, polohu a maximalizaci okna mezi spuštěními
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        // pamatuje si velikost, polohu a maximalizaci okna mezi spuštěními;
+        // hlavní okno obnovujeme sami (window_size.rs – oprava zmenšování při různém měřítku monitorů)
+        .plugin(tauri_plugin_window_state::Builder::default().skip_initial_state("main").build())
         .setup(|app| {
+            window_size::restore(app.handle(), "main");
             if cfg!(debug_assertions) {
                 app.handle().plugin(tauri_plugin_log::Builder::default().level(log::LevelFilter::Info).build())?;
             }
