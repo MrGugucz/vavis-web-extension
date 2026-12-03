@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Ikona aplikace: V z úvodní animace (splash3d.js) – stejné body, barvy brand(), ICE jádro a záře. -->
+  <!-- Ikony se z něj generují: npx tauri icon src-tauri/icons/app-icon.svg -o src-tauri/icons -->
+  <defs>
+    <radialGradient id="sky" cx="0.5" cy="0.42" r="0.75">
+      <stop offset="0" stop-color="#13264F"/>
+      <stop offset="0.55" stop-color="#0A1530"/>
+      <stop offset="1" stop-color="#050A18"/>
+    </radialGradient>
+    <linearGradient id="brand" gradientUnits="userSpaceOnUse" x1="238" y1="0" x2="786" y2="0">
+      <stop offset="0" stop-color="#00A0E3"/>
+      <stop offset="0.5" stop-color="#2286EC"/>
+      <stop offset="1" stop-color="#5B5FEF"/>
+    </linearGradient>
+    <filter id="glowNear" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="34"/>
+    </filter>
+    <filter id="glowFar" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="90"/>
+    </filter>
+    <clipPath id="tile">
+      <rect x="32" y="32" width="960" height="960" rx="216"/>
+    </clipPath>
+  </defs>
+
+  <rect x="32" y="32" width="960" height="960" rx="216" fill="url(#sky)"/>
+
+  <g clip-path="url(#tile)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M238 290 L512 758 L786 290" stroke="url(#brand)" stroke-width="64" opacity="0.30" filter="url(#glowFar)"/>
+    <path d="M238 290 L512 758 L786 290" stroke="url(#brand)" stroke-width="64" opacity="0.70" filter="url(#glowNear)"/>
+    <path d="M238 290 L512 758 L786 290" stroke="url(#brand)" stroke-width="64"/>
+    <path d="M238 290 L512 758 L786 290" stroke="#E4F4FF" stroke-width="16" opacity="0.55"/>
+  </g>
+
+  <rect x="34" y="34" width="956" height="956" rx="214" fill="none" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="4"/>
+</svg>
