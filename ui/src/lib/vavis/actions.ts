@@ -63,6 +63,7 @@ export interface Settings {
   wsUrl: string;
   dllPath: string | null;
   gpsPredict: boolean;
+  liveDelay: boolean;
   audioDevice: string | null;
   lanIp: string | null;
   checkUpdates: boolean;

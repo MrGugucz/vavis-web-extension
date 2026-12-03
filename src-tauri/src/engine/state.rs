@@ -11,6 +11,10 @@ use std::collections::BTreeMap;
 pub const DEFAULT_WS_URL: &str = "ws://localhost:5000/ws";
 pub const FEED_HOLD_MS: i64 = 10_000;
 pub const GPS_HOLD_MS: i64 = 5_000;
+/// Průběžný odhad zpoždění: vyhlazení (s), nejkratší odstup změn na panelu (ms) a okraje úseku bez odhadu.
+pub const LIVE_DELAY_TAU_S: f64 = 20.0;
+pub const LIVE_DELAY_STEP_MS: i64 = 30_000;
+pub const LIVE_DELAY_EDGE: f64 = 0.1;
 pub const SCREEN_ROTATE_MS: f64 = 9_000.0;
 pub const MESSAGE_DEFAULT_S: f64 = 20.0;
 
@@ -122,6 +126,8 @@ pub enum Action {
     SetPinnedScreen { value: Option<ScreenKind> },
     SetSource { value: DataSource },
     SetGpsPredict { value: bool },
+    /// Průběžně odhadovat zpoždění mezi stanicemi podle polohy z GPS.
+    SetLiveDelay { value: bool },
     /// Náhodný cestující: u zastávky na znamení zmáčkne signalizaci s pravděpodobností 1/N (None = vypnuto).
     SetRandomRequest { one_in: Option<u32> },
     SetWsUrl { value: String },
@@ -202,6 +208,14 @@ pub struct VavisState {
     pub game_offset_s: Option<f64>,
     /// Kdy přišel poslední čas ze hry (epoch ms).
     pub game_time_at: Option<i64>,
+    /// Průběžný odhad zpoždění podle GPS (zapnuto v Nastavení).
+    pub live_delay: bool,
+    /// Vyhlazený odhad (min) a úsek, ke kterému patří.
+    #[serde(skip)]
+    pub live_delay_est: Option<(String, f64)>,
+    /// Kdy se naposledy změnilo zpoždění z odhadu (epoch ms).
+    #[serde(skip)]
+    pub live_delay_at: i64,
     /// Náhodný cestující: 1 ku N (None = vypnuto).
     #[serde(skip)]
     pub random_one_in: Option<u32>,
@@ -249,6 +263,9 @@ impl Default for VavisState {
             custom_offset_s: 0.0,
             game_offset_s: None,
             game_time_at: None,
+            live_delay: true,
+            live_delay_est: None,
+            live_delay_at: 0,
             random_one_in: None,
             random_plan: None,
             random_rng: 0,
@@ -378,6 +395,10 @@ impl VavisState {
                 }
             }
             Action::SetGpsPredict { value } => self.gps_predict = value,
+            Action::SetLiveDelay { value } => {
+                self.live_delay = value;
+                self.live_delay_est = None;
+            }
             Action::SetRandomRequest { one_in } => {
                 self.random_one_in = one_in.filter(|n| *n >= 1);
                 self.random_plan = None;
@@ -814,12 +835,51 @@ impl VavisState {
         fx
     }
 
+    /// Průběžný odhad zpoždění mezi stanicemi (jen s živou polohou z GPS). Podle jízdního řádu
+    /// se spočítá, kdy měl vlak být v aktuálním místě úseku (lineárně mezi odjezdem a příjezdem);
+    /// zpoždění = teď − tento čas. Hodnota se vyhladí a na panelu se mění nejvýš jednou za 30 s
+    /// a jen o celou minutu. Na začátku a konci úseku (10 %) se neodhaduje, ve stanici platí přesný čas.
+    pub fn update_live_delay(&mut self, dt_real_s: f64, now: Now) {
+        let fresh_gps = !self.live_stale && self.live.as_ref().is_some_and(|l| now.epoch_ms - l.ts < GPS_HOLD_MS);
+        if !self.live_delay || self.source != DataSource::Hybrid || self.sim.phase != SimPhase::EnRoute || !fresh_gps {
+            return;
+        }
+        let Some(route) = self.sim.route.as_ref() else { return };
+        let i = self.sim.current;
+        let (Some(prev), Some(next)) = (i.checked_sub(1).and_then(|p| route.stops.get(p)), route.stops.get(i)) else { return };
+        let (Some(dep), Some(arr)) = (prev.dep_sec.or(prev.arr_sec), next.arr_sec.or(next.dep_sec)) else { return };
+        let (len, dur) = (next.cum_km - prev.cum_km, wrap_day_diff(arr - dep));
+        if len <= 0.0 || dur <= 0.0 {
+            return;
+        }
+        let f = (self.sim.position_km - prev.cum_km) / len;
+        if !(LIVE_DELAY_EDGE..=1.0 - LIVE_DELAY_EDGE).contains(&f) {
+            return;
+        }
+        let raw = wrap_day_diff(now.day_sec - (dep + f * dur)) / 60.0;
+        let key = format!("{}|{}", self.route_key.clone().unwrap_or_default(), i);
+        let est = match &self.live_delay_est {
+            Some((k, e)) if *k == key => {
+                let a = dt_real_s / (LIVE_DELAY_TAU_S + dt_real_s);
+                e + a * (raw - e)
+            }
+            _ => raw,
+        };
+        self.live_delay_est = Some((key, est));
+        let shown = est.max(0.0);
+        if (shown.round() - self.sim.delay_min.round()).abs() >= 1.0 && now.epoch_ms - self.live_delay_at >= LIVE_DELAY_STEP_MS {
+            self.sim.delay_min = shown;
+            self.live_delay_at = now.epoch_ms;
+        }
+    }
+
     /// Hybridní režim: feed (čerstvý) / GPS / jízdní řád.
     pub fn tick_hybrid(&mut self, dt_real_s: f64, now: Now) {
         if self.sim.route.is_none() || self.sim.phase == SimPhase::Idle {
             return;
         }
         self.expire_message(now);
+        self.update_live_delay(dt_real_s, now);
         let feed_fresh = self.feed_updated_at.is_some_and(|f| now.epoch_ms - f < FEED_HOLD_MS);
         let dll_fresh = self.live.as_ref().is_some_and(|l| now.epoch_ms - l.ts < GPS_HOLD_MS);
         let route = self.sim.route.clone().unwrap();

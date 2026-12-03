@@ -19,13 +19,26 @@ fn parsed() -> ParsedFeed {
 #[test]
 fn fallback_rules() {
     let f = parsed();
-    assert!(accept_fallback(false, None, &f));
-    assert!(!accept_fallback(true, Some("879|a,b"), &f));
+    // bez nedávného WS (VAVIS.exe zavřený) nikdy – soubor zůstává z minula
+    assert!(!accept_fallback(false, None, &f));
     let key = feed_route_key(&f);
+    assert!(!accept_fallback(false, Some(&key), &f));
+    assert!(!accept_fallback(true, None, &f));
+    assert!(!accept_fallback(true, Some("879|a,b"), &f));
     assert!(accept_fallback(true, Some(&key), &f));
     let mut bad = f.clone();
     bad.status = FeedStatus::NoTrainSelected;
     assert!(!accept_fallback(true, Some(&key), &bad));
+}
+
+#[test]
+fn first_search_hides_unavailable_for_twenty_seconds() {
+    use vavis_web_extension::vavis_feed::{report_unavailable, FIRST_SEARCH_MS};
+    assert!(!report_unavailable(false, 0));
+    assert!(!report_unavailable(false, u128::from(FIRST_SEARCH_MS) - 1));
+    assert!(report_unavailable(false, u128::from(FIRST_SEARCH_MS)));
+    // po prvním spojení už hned
+    assert!(report_unavailable(true, 0));
 }
 
 async fn wait_for(h: &EngineHandle, secs: u64, what: &str, pred: impl Fn(&serde_json::Value) -> bool) {
@@ -71,13 +84,19 @@ async fn ws_feed_reaches_engine_and_reconnects() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn traindata_path_set_later_is_used() {
-    // VAVIS.exe neběží (port zavřený) a složka VAVIS se vybere až v Nastavení
+async fn stale_traindata_is_ignored_when_vavis_is_not_running() {
+    // VAVIS.exe neběží (port zavřený), traindata.xml zůstal z minula → žádný starý vlak
     let port = { std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port() };
     let h = Engine::spawn(None);
     h.send(EngineMsg::Action(Action::SetSource { value: DataSource::Hybrid }));
-    let feed = VavisFeed::spawn(format!("ws://127.0.0.1:{port}/ws"), None, h.clone());
-    tokio::time::sleep(Duration::from_millis(400)).await;
-    feed.set_traindata_path(Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/traindata.xml")));
-    wait_for(&h, 2, "vlak 879 ze záložního souboru", |v| v["route"]["number"] == "879").await;
+    let _feed = VavisFeed::spawn(
+        format!("ws://127.0.0.1:{port}/ws"),
+        Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/traindata.xml")),
+        h.clone(),
+    );
+    tokio::time::sleep(Duration::from_millis(1_500)).await;
+    let v: serde_json::Value = serde_json::from_str(&h.latest()).unwrap();
+    assert!(v["route"].is_null(), "starý vlak ze souboru: {}", v["route"]["number"]);
+    // během prvního hledání se nehlásí „nedostupný“
+    assert_eq!(v["wsStatus"], "connecting");
 }

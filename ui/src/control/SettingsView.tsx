@@ -42,6 +42,7 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
         shortcuts: { ...DEFAULT_SHORTCUTS, ...x.shortcuts },
         requestKeyMode: x.requestKeyMode ?? "toggle",
         randomRequest: x.randomRequest ?? { enabled: false, oneIn: 3 },
+        liveDelay: x.liveDelay ?? true,
       };
       setForm(full);
       setSaved(full);
@@ -166,6 +167,12 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
             label="Předvídat odjezd a příjezd podle GPS"
             hint="Když VAVIS.exe při hlášení na chvíli vypadne."
           />
+        <Switch
+          checked={form.liveDelay}
+          onChange={(v) => set("liveDelay", v)}
+          label="Průběžně odhadovat zpoždění podle GPS"
+          hint="Mezi stanicemi podle polohy vlaku. Na panelu se mění nejvýš jednou za 30 s, ve stanici platí přesný čas."
+        />
           <ConnectionRow />
         </Section>
 

@@ -10,6 +10,7 @@ import { RideOptions } from "./RideControls";
 import mascotYou from "@/assets/gugu/gugu-you.svg";
 import mascotOops from "@/assets/gugu/gugu-oops.svg";
 import mascotSleep from "@/assets/gugu/gugu-sleep.svg";
+import mascotWatch from "@/assets/gugu/gugu-watch.svg";
 
 function TrainPicker() {
   const s = useVavis();
@@ -92,10 +93,17 @@ function RouteList() {
   const s = useVavis();
   const route = s.route;
   if (!route) {
-    if (s.source === "hybrid" && s.wsStatus !== "connected" && s.wsStatus !== "connecting")
+    // nedostupný drží obrázek i během dalších pokusů o připojení (žádné přeblikávání)
+    if (s.source === "hybrid" && s.wsStatus !== "connected" && s.vavisDown)
       return (
         <Empty mascot={mascotOops} title="VAVIS.exe nedostupný">
           Spusť VAVIS.exe, aplikace se k němu připojí sama. Adresa připojení je v Nastavení.
+        </Empty>
+      );
+    if (s.source === "hybrid" && s.wsStatus !== "connected")
+      return (
+        <Empty mascot={mascotWatch} title="Hledám VAVIS.exe">
+          Po spuštění to může trvat až 20 s – VAVIS.exe zapíná spojení se zpožděním.
         </Empty>
       );
     if (!s.dataLoaded)

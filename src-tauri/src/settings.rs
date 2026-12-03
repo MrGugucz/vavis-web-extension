@@ -97,6 +97,8 @@ pub struct Settings {
     pub ws_url: String,
     pub dll_path: Option<PathBuf>,
     pub gps_predict: bool,
+    /// Průběžně odhadovat zpoždění mezi stanicemi podle GPS.
+    pub live_delay: bool,
     pub audio_device: Option<String>,
     pub lan_ip: Option<IpAddr>,
     /// Při spuštění zkontrolovat novou verzi na GitHubu (jen upozorní, nic neinstaluje samo).
@@ -116,6 +118,7 @@ impl Default for Settings {
             ws_url: DEFAULT_WS_URL.into(),
             dll_path: None,
             gps_predict: true,
+            live_delay: true,
             audio_device: None,
             lan_ip: None,
             check_updates: true,

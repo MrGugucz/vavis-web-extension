@@ -122,6 +122,8 @@ export interface VavisStore extends Snapshot {
   /** spojení této stránky se serverem */
   link: "connecting" | "open" | "closed";
   hasSnapshot: boolean;
+  /** VAVIS.exe ohlášen nedostupný; drží se i během dalších pokusů o připojení, dokud se nepřipojí. */
+  vavisDown: boolean;
 }
 
 const EMPTY: VavisStore = {
@@ -175,13 +177,15 @@ const EMPTY: VavisStore = {
   clockOffsetMs: 0,
   link: "connecting",
   hasSnapshot: false,
+  vavisDown: false,
 };
 
 export const useVavis = create<VavisStore>()(() => EMPTY);
 
 export function applySnapshot(json: string) {
   const snap = JSON.parse(json) as Snapshot;
-  useVavis.setState({ ...snap, clockOffsetMs: snap.serverTime - Date.now(), link: "open", hasSnapshot: true });
+  const vavisDown = snap.wsStatus === "connected" ? false : snap.wsStatus === "connecting" ? useVavis.getState().vavisDown : true;
+  useVavis.setState({ ...snap, clockOffsetMs: snap.serverTime - Date.now(), link: "open", hasSnapshot: true, vavisDown });
 }
 
 export function setLink(link: VavisStore["link"]) {

@@ -300,3 +300,55 @@ fn random_passenger_in_hybrid_press_survives_feed() {
     assert!(s.sim.request_pressed);
     assert!(s.tick_random_request().is_none());
 }
+
+/// Hybrid, na trati k S1 (0 → 10 km, odjezd 8:00, příjezd 8:10), poloha `km`, živá GPS v čase `ms`.
+fn en_route_with_gps(km: f64, ms: i64) -> VavisState {
+    let mut s = VavisState::default();
+    s.apply(Action::SetSource { value: DataSource::Hybrid }, None, now(0, T8));
+    s.sim.route = Some(line_route(false));
+    s.route_key = Some("1|a".into());
+    s.sim.phase = SimPhase::EnRoute;
+    s.sim.current = 1;
+    s.sim.position_km = km;
+    s.live = Some(LiveTelemetry { ts: ms, speed_kmh: Some(80.0), ..Default::default() });
+    s.live_stale = false;
+    s
+}
+
+#[test]
+fn live_delay_follows_position_on_route() {
+    // v půlce úseku (plán 8:05) v 8:09 → 4 min
+    let mut s = en_route_with_gps(5.0, 40_000);
+    s.update_live_delay(0.25, now(40_000, T8 + 540.0));
+    assert!((s.sim.delay_min - 4.0).abs() < 1e-9, "{}", s.sim.delay_min);
+    // o 10 s později se nic neskáče (vyhlazení + nejvýš jednou za 30 s)
+    s.live.as_mut().unwrap().ts = 50_000;
+    s.update_live_delay(0.25, now(50_000, T8 + 720.0));
+    assert!((s.sim.delay_min - 4.0).abs() < 1e-9);
+    // vlak dohnal: v 75 % úseku (plán 8:07:30) v 8:09 → po vyhlazení a 30 s klesne
+    s.sim.position_km = 7.5;
+    let mut t = 50_000;
+    for _ in 0..400 {
+        t += 250;
+        s.live.as_mut().unwrap().ts = t;
+        s.update_live_delay(0.25, now(t, T8 + 540.0));
+    }
+    assert!((s.sim.delay_min.round() - 2.0).abs() < 1e-9, "{}", s.sim.delay_min);
+}
+
+#[test]
+fn live_delay_needs_gps_setting_and_middle_of_segment() {
+    // bez živé GPS
+    let mut s = en_route_with_gps(5.0, 0);
+    s.update_live_delay(0.25, now(40_000, T8 + 540.0));
+    assert_eq!(s.sim.delay_min, 0.0);
+    // vypnuto v Nastavení
+    let mut s = en_route_with_gps(5.0, 40_000);
+    s.apply(Action::SetLiveDelay { value: false }, None, now(40_000, T8 + 540.0));
+    s.update_live_delay(0.25, now(40_000, T8 + 540.0));
+    assert_eq!(s.sim.delay_min, 0.0);
+    // hned za stanicí (5 % úseku) se neodhaduje
+    let mut s = en_route_with_gps(0.5, 40_000);
+    s.update_live_delay(0.25, now(40_000, T8 + 540.0));
+    assert_eq!(s.sim.delay_min, 0.0);
+}
