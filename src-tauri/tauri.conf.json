@@ -44,6 +44,9 @@
         "languages": [
           "Czech"
         ],
+        "customLanguageFiles": {
+          "Czech": "nsis/Czech.nsh"
+        },
         "installMode": "currentUser"
       }
     },
