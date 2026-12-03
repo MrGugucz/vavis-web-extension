@@ -1,8 +1,14 @@
-// Pohled RailDriver: stav RailDriver64.dll, cesta, rychloměr, živé hodnoty a seznam řadičů.
+// Pohled RailDriver: stav RailDriver64.dll, cesta, rychloměr (i ruční výběr), živé hodnoty a seznam řadičů.
+import { useEffect, useState } from "react";
 import { FolderOpen } from "lucide-react";
 import { useVavis } from "@/lib/vavis/store";
-import { getSettings, pickDllPath, saveSettings } from "@/lib/vavis/actions";
-import { Btn, Eyes, Section } from "./ui";
+import {
+  getSettings,
+  pickDllPath,
+  saveSettings,
+  type SpeedUnit,
+} from "@/lib/vavis/actions";
+import { Btn, Eyes, Field, Section, Segmented, cx } from "./ui";
 import { Columns, Page } from "./Page";
 
 function Row({
@@ -36,6 +42,42 @@ export function RailDriverView() {
     await saveSettings({ ...cur, dllPath: null });
   };
 
+  // ruční rychloměr: ukládá se hned, platí pro lokomotivy, které řadič s tím názvem mají
+  const [choice, setChoice] = useState<{
+    name: string | null;
+    unit: SpeedUnit;
+  }>({ name: null, unit: "auto" });
+  useEffect(() => {
+    getSettings()
+      .then((x) =>
+        setChoice({
+          name: x.speedController ?? null,
+          unit: x.speedUnit ?? "auto",
+        }),
+      )
+      .catch(() => undefined);
+  }, []);
+  const saveChoice = async (next: { name: string | null; unit: SpeedUnit }) => {
+    setChoice(next);
+    const cur = await getSettings();
+    await saveSettings({
+      ...cur,
+      speedController: next.name,
+      speedUnit: next.unit,
+    });
+  };
+  const values = rd.controllerValues ?? [];
+  const fmt = (x: number | undefined) =>
+    x == null || !Number.isFinite(x)
+      ? "–"
+      : Math.abs(x) >= 100
+        ? x.toFixed(0)
+        : x.toFixed(1).replace(".", ",");
+  const missing =
+    choice.name != null &&
+    rd.controllers.length > 0 &&
+    !rd.controllers.includes(choice.name);
+
   return (
     <Page title="RailDriver">
       <Columns>
@@ -68,8 +110,54 @@ export function RailDriverView() {
           </div>
         </Section>
 
+        <Section title="Rychloměr">
+          <Field
+            label="Řadič rychloměru"
+            hint={
+              missing
+                ? `Tahle lokomotiva řadič „${choice.name}“ nemá – rychloměr se vybral automaticky.`
+                : "Když ukazuje špatnou rychlost, vyber jiný řadič – pomůže hodnota vpravo, která se mění s rychlostí. Lokomotivy bez tohoto řadiče jedou automaticky."
+            }
+          >
+            <select
+              value={choice.name ?? ""}
+              onChange={(e) =>
+                void saveChoice({ ...choice, name: e.target.value || null })
+              }
+            >
+              <option value="">Automaticky (podle názvu)</option>
+              {missing && choice.name ? (
+                <option value={choice.name}>{choice.name} (tady není)</option>
+              ) : null}
+              {rd.controllers.map((c, i) => (
+                <option key={c + i} value={c}>
+                  {c} · {fmt(values[i])}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <div className="flex items-center gap-3">
+            <span className="min-w-0 flex-1">Jednotka</span>
+            <Segmented
+              label="Jednotka rychloměru"
+              value={choice.unit}
+              disabled={choice.name == null}
+              onChange={(v) => void saveChoice({ ...choice, unit: v })}
+              options={[
+                { value: "auto", label: "Podle názvu" },
+                { value: "kmh", label: "km/h" },
+                { value: "mph", label: "mph" },
+              ]}
+            />
+          </div>
+        </Section>
+
         <Section title="Živé hodnoty">
-          <Row label="Rychloměr">{rd.speedController ?? "nenalezen"}</Row>
+          <Row label="Rychloměr">
+            {rd.speedController
+              ? `${rd.speedController} (${rd.speedKph ? "km/h" : "mph"}${rd.speedManual ? ", ručně" : ""})`
+              : "nenalezen"}
+          </Row>
           <Row label="Rychlost">
             {v?.speedKmh != null ? `${Math.round(v.speedKmh)} km/h` : "–"}
           </Row>
@@ -91,12 +179,24 @@ export function RailDriverView() {
           ) : (
             <ol className="m-0 max-h-64 overflow-auto p-0 list-none text-[12.5px] font-[Cascadia_Mono,Consolas,monospace]">
               {rd.controllers.map((c, i) => (
-                <li
-                  key={c + i}
-                  className={`flex gap-3 py-0.5 ${c === rd.speedController ? "text-c-ok" : ""}`}
-                >
-                  <span className="w-8 text-right text-c-muted tnum">{i}</span>
-                  {c}
+                <li key={c + i}>
+                  <button
+                    type="button"
+                    title="Použít jako rychloměr"
+                    onClick={() => void saveChoice({ ...choice, name: c })}
+                    className={cx(
+                      "flex w-full cursor-pointer gap-3 rounded-[6px] py-0.5 text-left hover:bg-c-raised",
+                      c === rd.speedController && "text-c-ok",
+                    )}
+                  >
+                    <span className="w-8 shrink-0 text-right text-c-muted tnum">
+                      {i}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{c}</span>
+                    <span className="w-16 shrink-0 pr-2 text-right text-c-muted tnum">
+                      {fmt(values[i])}
+                    </span>
+                  </button>
                 </li>
               ))}
             </ol>

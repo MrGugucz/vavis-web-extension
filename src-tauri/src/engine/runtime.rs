@@ -21,6 +21,12 @@ pub struct RailDriverStatus {
     pub loaded: bool,
     pub controllers: Vec<String>,
     pub speed_controller: Option<String>,
+    /// Rychloměr je v km/h (jinak mph).
+    pub speed_kph: bool,
+    /// Rychloměr vybraný ručně (ne automaticky).
+    pub speed_manual: bool,
+    /// Živé hodnoty všech řadičů (pro výběr rychloměru).
+    pub controller_values: Vec<f32>,
     pub last_value: Option<LiveTelemetry>,
     pub error: Option<String>,
 }

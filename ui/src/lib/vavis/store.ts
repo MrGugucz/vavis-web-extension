@@ -52,6 +52,12 @@ export interface RailDriverStatus {
   loaded: boolean;
   controllers: string[];
   speedController: string | null;
+  /** Rychloměr je v km/h (jinak mph). */
+  speedKph?: boolean;
+  /** Rychloměr vybraný ručně v záložce RailDriver. */
+  speedManual?: boolean;
+  /** Živé hodnoty řadičů ve stejném pořadí jako `controllers`. */
+  controllerValues?: number[];
   lastValue: LiveTelemetry | null;
   error: string | null;
 }

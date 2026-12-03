@@ -1,6 +1,6 @@
 // Pohled Nastavení: složka VAVIS, VAVIS.exe, port, zvukový výstup, zkratky. Ukládá se do %APPDATA%.
 import { useEffect, useState } from "react";
-import { Check, FolderOpen, RefreshCw, Save, Wand2 } from "lucide-react";
+import { FolderOpen, RefreshCw, Save, Wand2 } from "lucide-react";
 import { getVersion } from "@tauri-apps/api/app";
 import {
   checkForUpdate,
@@ -112,7 +112,11 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
             msg.ok ? "gg-pop font-semibold text-c-ok" : "text-c-bad",
           )}
         >
-          {msg.ok ? <Check className="size-4" aria-hidden /> : null}
+          {msg.ok ? (
+            <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
+              <path className="gg-check" d="M5 12.5 L10 17.5 L19 7" pathLength={100} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : null}
           {msg.text}
         </span>
       ) : dirty ? (

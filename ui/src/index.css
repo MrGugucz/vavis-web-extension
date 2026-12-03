@@ -96,11 +96,14 @@ body,
 .eyes[data-state="watch"] .eye.l, .eyes[data-state="live"] .eye.l { background: var(--color-c-accent); }
 .eyes[data-state="you"] .eye.r, .eyes[data-state="live"] .eye.r { background: var(--color-c-act); }
 .eyes[data-state="error"] .eye { background: var(--color-c-alarm); }
+@keyframes eye-blink { 50% { transform: scaleY(.1); } }
+.eyes.idle .eye { animation: eye-idle 2.5s cubic-bezier(.4, 0, .6, 1) infinite; }
+.eyes.idle .eye.r { animation-delay: 60ms; }
 .eyes.blink .eye { animation: eye-blink 160ms cubic-bezier(.4, 0, .6, 1); }
 .eyes.blink .eye.r { animation-delay: 60ms; }
-@keyframes eye-blink { 50% { transform: scaleY(.1); } }
+@keyframes eye-idle { 0%, 84%, 96%, 100% { transform: scaleY(1); } 90% { transform: scaleY(.1); } }
 @media (prefers-reduced-motion: reduce) {
-  .eyes.blink .eye { animation: none; }
+  .eyes.blink .eye, .eyes.idle .eye { animation: none; }
 }
 
 /* ── Animace Gugu (návrh: gugu-intro/project/VAVIS-animace.dc.html) ──
@@ -133,7 +136,9 @@ body,
 .gg-line { stroke-dasharray: 40 160; animation: gg-line 2s cubic-bezier(.2, .8, .2, 1) infinite; }
 @keyframes gg-line { from { stroke-dashoffset: 40; } to { stroke-dashoffset: -160; } }
 
-/* „Uloženo“ – jeden odskok */
+/* „Uloženo“ – fajfka se dokreslí, text odskočí */
+.gg-check { stroke-dasharray: 100; animation: gg-check 400ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-check { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 .gg-pop { animation: gg-pop 300ms cubic-bezier(.3, 1.4, .5, 1) both; }
 @keyframes gg-pop { from { opacity: 0; transform: scale(.8); } }
 
@@ -173,8 +178,8 @@ body,
   92% { opacity: 1; transform: translateY(4px); animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
   100% { opacity: 1; transform: translateY(0); }
 }
-.gg-handoff { animation: gg-handoff 240ms cubic-bezier(.2, .8, .2, 1) both; }
-@keyframes gg-handoff { from { opacity: 0; } }
+.gg-sig-out { animation: gg-sig-out 450ms cubic-bezier(.4, 0, .6, 1) both; }
+@keyframes gg-sig-out { to { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   .gg-loop, .gg-loop *, [class*="gg-"] { animation: none !important; }

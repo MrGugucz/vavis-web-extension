@@ -50,11 +50,27 @@ pub fn pick_speed_controller(names: &[String]) -> Option<(usize, bool)> {
     if let Some(i) = names.iter().position(|n| n.eq_ignore_ascii_case("SpeedometerKPH")) {
         return Some((i, true));
     }
-    let kph = Regex::new(r"(?i)kph|km[\\/_ ]?h|km$").unwrap();
-    names
-        .iter()
-        .position(|n| n.to_ascii_lowercase().starts_with("speedometer"))
-        .map(|i| (i, kph.is_match(&names[i])))
+    names.iter().position(|n| n.to_ascii_lowercase().starts_with("speedometer")).map(|i| (i, name_is_kph(&names[i])))
+}
+
+/// Název řadiče naznačuje km/h (kph, km/h, …).
+fn name_is_kph(name: &str) -> bool {
+    Regex::new(r"(?i)kph|km[\\/_ ]?h|km$").unwrap().is_match(name)
+}
+
+/// Ruční volba rychloměru: název řadiče a jednotka (None = podle názvu).
+pub type SpeedOverride = Option<(String, Option<bool>)>;
+
+/// Rychloměr s ruční volbou: když lokomotiva řadič s tím názvem má, použije se; jinak automaticky.
+/// Vrací (index, km/h, ručně).
+pub fn pick_speed_with_override(names: &[String], choice: &SpeedOverride) -> Option<(usize, bool, bool)> {
+    if let Some((name, unit)) = choice {
+        if let Some(i) = names.iter().position(|n| n == name) {
+            let kph = unit.unwrap_or_else(|| name_is_kph(name));
+            return Some((i, kph, true));
+        }
+    }
+    pick_speed_controller(names).map(|(i, kph)| (i, kph, false))
 }
 
 /// Surové hodnoty z DLL → telemetrie. −99/mimo rozsah/0,0 = bez GPS, záporná rychlost = žádná.
@@ -133,6 +149,7 @@ fn epoch_ms() -> i64 {
 /// Běžící čtení DLL; při zahození se vlákno ukončí.
 pub struct RailDriverHandle {
     path: Arc<Mutex<Option<PathBuf>>>,
+    speed: Arc<Mutex<SpeedOverride>>,
     changed: Arc<AtomicBool>,
     stop: Arc<AtomicBool>,
 }
@@ -142,6 +159,11 @@ impl RailDriverHandle {
     pub fn set_path(&self, path: Option<PathBuf>) {
         *self.path.lock().unwrap() = path;
         self.changed.store(true, Ordering::SeqCst);
+    }
+
+    /// Ručně vybraný rychloměr (None = automaticky). Projeví se do sekundy, bez znovunačtení DLL.
+    pub fn set_speed_override(&self, choice: SpeedOverride) {
+        *self.speed.lock().unwrap() = choice;
     }
 }
 
@@ -154,24 +176,30 @@ impl Drop for RailDriverHandle {
 pub struct RailDriver;
 
 impl RailDriver {
-    pub fn spawn(path: Option<PathBuf>, engine: EngineHandle) -> RailDriverHandle {
-        let h = RailDriverHandle { path: Arc::new(Mutex::new(path)), changed: Arc::new(AtomicBool::new(false)), stop: Arc::new(AtomicBool::new(false)) };
-        let (path, changed, stop) = (h.path.clone(), h.changed.clone(), h.stop.clone());
+    pub fn spawn(path: Option<PathBuf>, speed: SpeedOverride, engine: EngineHandle) -> RailDriverHandle {
+        let h = RailDriverHandle {
+            path: Arc::new(Mutex::new(path)),
+            speed: Arc::new(Mutex::new(speed)),
+            changed: Arc::new(AtomicBool::new(false)),
+            stop: Arc::new(AtomicBool::new(false)),
+        };
+        let (path, speed, changed, stop) = (h.path.clone(), h.speed.clone(), h.changed.clone(), h.stop.clone());
         std::thread::Builder::new()
             .name("raildriver".into())
-            .spawn(move || run(path, changed, stop, engine))
+            .spawn(move || run(path, speed, changed, stop, engine))
             .expect("vlákno RailDriver");
         h
     }
 }
 
-fn run(path: Arc<Mutex<Option<PathBuf>>>, changed: Arc<AtomicBool>, stop: Arc<AtomicBool>, engine: EngineHandle) {
+fn run(path: Arc<Mutex<Option<PathBuf>>>, speed_choice: Arc<Mutex<SpeedOverride>>, changed: Arc<AtomicBool>, stop: Arc<AtomicBool>, engine: EngineHandle) {
     let mut dll: Option<Dll> = None;
     let mut status = RailDriverStatus::default();
     let mut last_sent: Option<RailDriverStatus> = None;
     let mut retry_in = 0u32;
     let mut n: u64 = 0;
     let mut speed: Option<(usize, bool)> = None;
+    let mut applied_choice: SpeedOverride = None;
     while !stop.load(Ordering::SeqCst) {
         if changed.swap(false, Ordering::SeqCst) {
             dll = None;
@@ -199,14 +227,21 @@ fn run(path: Arc<Mutex<Option<PathBuf>>>, changed: Arc<AtomicBool>, stop: Arc<At
             n += 1;
             d.set_connected();
             let period = if speed.is_some() { 10 } else { 3 };
-            if n % period == 1 {
-                let names = d.names();
-                if names != status.controllers {
-                    speed = pick_speed_controller(&names);
-                    status.speed_controller = speed.map(|(i, _)| names[i].clone());
+            let choice = speed_choice.lock().unwrap().clone();
+            if n % period == 1 || choice != applied_choice {
+                let names = if n % period == 1 { d.names() } else { status.controllers.clone() };
+                if names != status.controllers || choice != applied_choice {
+                    let picked = pick_speed_with_override(&names, &choice);
+                    speed = picked.map(|(i, kph, _)| (i, kph));
+                    status.speed_controller = picked.map(|(i, _, _)| names[i].clone());
+                    status.speed_kph = picked.is_some_and(|(_, kph, _)| kph);
+                    status.speed_manual = picked.is_some_and(|(_, _, manual)| manual);
                     status.controllers = names;
+                    applied_choice = choice;
                 }
             }
+            // živé hodnoty všech řadičů – podle nich jde poznat, který je opravdu rychloměr
+            status.controller_values = (0..status.controllers.len()).map(|i| d.value(i as i32)).collect();
             let sp = speed.map(|(i, kph)| (d.value(i as i32), kph));
             let t = normalize_telemetry(d.value(GPS_LAT_ID), d.value(GPS_LON_ID), sp, epoch_ms());
             if let Some(t) = &t {
@@ -221,7 +256,8 @@ fn run(path: Arc<Mutex<Option<PathBuf>>>, changed: Arc<AtomicBool>, stop: Arc<At
         // stav posílat jen při změně (bez poslední hodnoty, ta se mění pořád) + občas s hodnotou
         let mut cmp = status.clone();
         cmp.last_value = None;
-        if last_sent.as_ref() != Some(&cmp) || n % 5 == 1 {
+        cmp.controller_values.clear();
+        if last_sent.as_ref() != Some(&cmp) || n % 5 == 1 || !status.controller_values.is_empty() {
             engine.send(EngineMsg::RailDriverStatus(status.clone()));
             last_sent = Some(cmp);
         }

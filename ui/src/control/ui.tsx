@@ -149,9 +149,10 @@ export function Eyes({ state, label, title, pulse }: { state: EyesState; label: 
   const tone = { off: "text-c-muted", watch: "text-c-ok", you: "text-c-warn", live: "text-c-warn", error: "text-c-bad" }[state];
   return (
     <span className={cx("inline-flex items-center gap-2 whitespace-nowrap", tone)} title={title} role="status">
-      <span aria-hidden className={cx("eyes", blink && "blink", pulse && "gg-loop")} data-state={state}>
+      {/* hlídá / čeká: mrknou jednou za 2,5 s; živě: oranžové oko pomalu pulzuje (Gugu Mikroanimace) */}
+      <span aria-hidden className={cx("eyes gg-loop", blink && "blink", (state === "watch" || state === "you") && !pulse && "idle")} data-state={state}>
         <span className="eye l" />
-        <span className={cx("eye r", pulse && "gg-pulse")} />
+        <span className={cx("eye r", (pulse || state === "live") && "gg-pulse")} />
       </span>
       {label}
     </span>

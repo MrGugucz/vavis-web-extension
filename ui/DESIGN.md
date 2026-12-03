@@ -88,13 +88,14 @@ zůstávají ve vykání.
 
 ## Úvodní animace
 
-Podpis Gugu (1,5 s: maskot otevře oči, „gugu.“ se dokreslí, dopadne tečka), pak 3D V a gong (`control/Splash.tsx`). Klik nebo klávesa podpis přeskočí.
+Podpis Gugu (1,5 s: maskot otevře oči, „gugu.“ se dokreslí, dopadne tečka), prolnutí 450 ms do tmavé, pak 3D V a gong (`control/Splash.tsx`). Klik nebo klávesa podpis přeskočí.
 
 ## Animace
 
 Návrh: `gugu-intro/project/VAVIS-animace.dc.html`. Kód: `control/Mascot.tsx`, keyframes `gg-*` v `index.css`.
 
-- Smyčky (třída `gg-loop`) hrají dokola, dokud je okno aplikace aktivní. Mimo okno (vytabnuto do hry) stojí – `useAwayPause` dává `<html data-away>`.
+- Smyčky (třída `gg-loop`) hrají dokola, dokud je okno aplikace aktivní. Mimo okno (vytabnuto do hry) stojí – `useAwayPause` dává `<html data-away>` podle zaměření okna z Tauri (WebView2 samo „focus“ po Alt+Tab neposílá).
+- Oči: hlídá a čeká mrknou jednou za 2,5 s, živě oranžové oko pomalu pulzuje.
 - Maskoti v prázdných stavech Jízdy: hlídá (kouká + čárový loader), jejda (nástup jednou, pak zavrtění á 4 s), kouká na tebe (oko tepe), spí (dech a „z“).
 - Jednorázové: „Uloženo“ (odskok), stisk F1 (pruží, oranžová kontrolka), štítek „Cestující zmáčkl“, krok průvodce (přijede zprava).
 - Jen po dobu stavu: hlášení hraje (oči živě, ekvalizér), načítání dat (čára, prvních 20 s), stahování aktualizace (čára podle %).

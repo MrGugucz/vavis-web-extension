@@ -72,7 +72,12 @@ export interface Settings {
   shortcuts: Shortcuts;
   requestKeyMode: RequestKeyMode;
   randomRequest: RandomRequest;
+  /** Ručně vybraný rychloměr RailDriveru (název řadiče), null = automaticky. */
+  speedController?: string | null;
+  speedUnit?: SpeedUnit;
 }
+
+export type SpeedUnit = "auto" | "kmh" | "mph";
 
 /** Náhodný cestující: u zastávky na znamení zmáčkne signalizaci v průměru jednou za `oneIn` zastávek. */
 export interface RandomRequest {

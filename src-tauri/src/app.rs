@@ -85,7 +85,7 @@ pub fn start() -> AppState {
     engine.send(EngineMsg::Action(Action::SetPanelFade { value: settings.panel_fade }));
     engine.send(EngineMsg::Action(Action::SetRandomRequest { one_in: settings.random_request.one_in() }));
     let feed = VavisFeed::spawn(settings.ws_url.clone(), traindata_path(&vavis), engine.clone());
-    let raildriver = RailDriver::spawn(settings.dll_path.clone(), engine.clone());
+    let raildriver = RailDriver::spawn(settings.dll_path.clone(), speed_override(&settings), engine.clone());
     let (vavis_dir, dir_rx) = tokio::sync::watch::channel(vavis.clone());
     let announcer = spawn_announce_service(dir_rx, data.clone(), engine.clone(), settings.audio_device.clone());
 
@@ -181,6 +181,9 @@ pub fn save_settings(app: tauri::AppHandle, state: St, settings: Settings) -> Re
     if settings.dll_path != old.dll_path {
         state.raildriver.set_path(settings.dll_path.clone());
     }
+    if settings.speed_controller != old.speed_controller || settings.speed_unit != old.speed_unit {
+        state.raildriver.set_speed_override(speed_override(&settings));
+    }
     if settings.vavis_dir != old.vavis_dir {
         let dir = resolve_vavis_dir(&settings);
         // hlášení i záložní soubor feedu musí jít z nové složky, nejen data
@@ -262,4 +265,9 @@ pub fn test_announcement(state: St) -> Result<(), String> {
     let files = crate::announce::compose_test_announcement(&cfg, &dir.join("RawBank")).map_err(|e| e.to_string())?;
     state.announcer.play(files);
     Ok(())
+}
+
+/// Ručně vybraný rychloměr z Nastavení pro vlákno RailDriveru.
+fn speed_override(settings: &Settings) -> crate::raildriver::SpeedOverride {
+    settings.speed_controller.clone().filter(|n| !n.is_empty()).map(|n| (n, settings.speed_unit.kph()))
 }

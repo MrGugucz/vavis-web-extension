@@ -1,6 +1,8 @@
 // Maskot Gugu jako inline SVG, aby šly animovat jeho části (oči, zorničky, „z“).
 // Smyčky mají třídu gg-loop – stojí, když okno aplikace není aktivní (viz useAwayPause).
 import { useEffect } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { isTauri } from "@/lib/vavis/actions";
 import { cx } from "./ui";
 
 export type MascotKind = "watch" | "oops" | "you" | "sleep";
@@ -148,19 +150,46 @@ export function Equalizer() {
   );
 }
 
-/** Smyčky stojí, když okno aplikace není aktivní (vytabnuto do hry) – atribut data-away na <html>. */
+/** Smyčky stojí, když okno aplikace není aktivní (vytabnuto do hry) – atribut data-away na <html>.
+ *  V aplikaci podle zaměření okna z Tauri: WebView2 po Alt+Tab zpět nemusí poslat „focus“, dokud se do něj neklikne. */
 export function useAwayPause() {
   useEffect(() => {
     const root = document.documentElement;
-    const update = () => root.toggleAttribute("data-away", document.hidden || !document.hasFocus());
-    update();
-    window.addEventListener("focus", update);
-    window.addEventListener("blur", update);
-    document.addEventListener("visibilitychange", update);
+    const tauri = isTauri();
+    let focused = tauri ? true : document.hasFocus();
+    const apply = () => root.toggleAttribute("data-away", document.hidden || !focused);
+    const onDom = () => {
+      if (tauri) return apply();
+      focused = document.hasFocus();
+      apply();
+    };
+    let unlisten: (() => void) | undefined;
+    let dead = false;
+    if (tauri) {
+      const w = getCurrentWindow();
+      w.isFocused()
+        .then((f) => {
+          focused = f;
+          apply();
+        })
+        .catch(() => undefined);
+      w.onFocusChanged(({ payload }) => {
+        focused = payload;
+        apply();
+      })
+        .then((u) => (dead ? u() : (unlisten = u)))
+        .catch(() => undefined);
+    }
+    apply();
+    window.addEventListener("focus", onDom);
+    window.addEventListener("blur", onDom);
+    document.addEventListener("visibilitychange", onDom);
     return () => {
-      window.removeEventListener("focus", update);
-      window.removeEventListener("blur", update);
-      document.removeEventListener("visibilitychange", update);
+      dead = true;
+      unlisten?.();
+      window.removeEventListener("focus", onDom);
+      window.removeEventListener("blur", onDom);
+      document.removeEventListener("visibilitychange", onDom);
       root.removeAttribute("data-away");
     };
   }, []);

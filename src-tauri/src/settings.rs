@@ -68,6 +68,28 @@ pub enum RequestKeyMode {
     Repeat,
 }
 
+/// Jednotka ručně vybraného rychloměru RailDriveru.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum SpeedUnit {
+    /// Podle názvu řadiče (kph/km → km/h, jinak mph).
+    #[default]
+    Auto,
+    Kmh,
+    Mph,
+}
+
+impl SpeedUnit {
+    /// Some(true) = km/h, Some(false) = mph, None = podle názvu.
+    pub fn kph(self) -> Option<bool> {
+        match self {
+            SpeedUnit::Auto => None,
+            SpeedUnit::Kmh => Some(true),
+            SpeedUnit::Mph => Some(false),
+        }
+    }
+}
+
 /// Náhodný cestující na zastávkách na znamení: zmáčkne signalizaci jednou za `one_in` zastávek (v průměru).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
@@ -110,6 +132,9 @@ pub struct Settings {
     pub shortcuts: Shortcuts,
     pub request_key_mode: RequestKeyMode,
     pub random_request: RandomRequest,
+    /// Ručně vybraný rychloměr (název řadiče). Když ho lokomotiva nemá, vybere se automaticky.
+    pub speed_controller: Option<String>,
+    pub speed_unit: SpeedUnit,
 }
 
 impl Default for Settings {
@@ -129,6 +154,8 @@ impl Default for Settings {
             shortcuts: Shortcuts::default(),
             request_key_mode: RequestKeyMode::Toggle,
             random_request: RandomRequest::default(),
+            speed_controller: None,
+            speed_unit: SpeedUnit::Auto,
         }
     }
 }

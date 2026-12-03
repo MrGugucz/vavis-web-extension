@@ -48,7 +48,7 @@ fn candidates_end_with_dll_name() {
 async fn missing_dll_reports_error_without_panic() {
     let h = Engine::spawn(None);
     let mut rx = h.snapshots.clone();
-    let _rd = RailDriver::spawn(Some(PathBuf::from("Z:/neexistuje/RailDriver64.dll")), h.clone());
+    let _rd = RailDriver::spawn(Some(PathBuf::from("Z:/neexistuje/RailDriver64.dll")), None, h.clone());
     tokio::time::timeout(Duration::from_secs(3), async {
         loop {
             rx.changed().await.unwrap();
@@ -70,4 +70,26 @@ fn game_time_from_raildriver_values() {
     assert_eq!(game_time_of_day(-99.0, -99.0, -99.0), None);
     assert_eq!(game_time_of_day(24.0, 0.0, 0.0), None);
     assert_eq!(game_time_of_day(f32::NAN, 0.0, 0.0), None);
+}
+
+#[test]
+fn speed_override_picks_named_controller_or_falls_back() {
+    let names: Vec<String> = ["Regulator", "SpeedometerMPH", "SpeedometerKPH", "Rychlomer"].iter().map(|s| s.to_string()).collect();
+    // automaticky: SpeedometerMPH
+    assert_eq!(pick_speed_with_override(&names, &None), Some((1, false, false)));
+    // ručně Rychlomer v km/h
+    assert_eq!(pick_speed_with_override(&names, &Some(("Rychlomer".into(), Some(true)))), Some((3, true, true)));
+    // ručně podle názvu jednotky
+    assert_eq!(pick_speed_with_override(&names, &Some(("SpeedometerKPH".into(), None))), Some((2, true, true)));
+    // jiná lokomotiva řadič nemá → automaticky
+    assert_eq!(pick_speed_with_override(&names, &Some(("Neexistuje".into(), Some(true)))), Some((1, false, false)));
+}
+
+#[test]
+fn speed_settings_default_auto() {
+    use vavis_web_extension::settings::{Settings, SpeedUnit};
+    let s: Settings = serde_json::from_str("{}").unwrap();
+    assert_eq!((s.speed_controller, s.speed_unit), (None, SpeedUnit::Auto));
+    let s: Settings = serde_json::from_str(r#"{"speedController":"Rychlomer","speedUnit":"kmh"}"#).unwrap();
+    assert_eq!((s.speed_controller.as_deref(), s.speed_unit.kph()), (Some("Rychlomer"), Some(true)));
 }
