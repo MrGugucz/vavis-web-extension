@@ -19,9 +19,9 @@ function Key({ k, icon, label, sub, on, primary, disabled, title, onPress, grow 
       onClick={onPress}
       style={{ flexGrow: grow }}
       className={cx(
-        "flex basis-0 min-w-0 flex-col justify-between gap-1.5 rounded-[10px] border px-3 py-2.5 text-left transition-[border-color,background-color,filter,transform] duration-[120ms] ease-out cursor-pointer active:translate-y-px",
-        "disabled:opacity-40 disabled:cursor-not-allowed [&_svg]:size-[18px]",
-        primary ? "bg-c-act border-c-act text-c-act-ink hover:brightness-105" : on ? "bg-c-on border-c-accent" : "bg-c-raised border-c-hover hover:bg-c-raised-hover",
+        "flex basis-0 min-w-0 flex-col justify-between gap-1 rounded-[14px] border px-3.5 py-2.5 text-left transition-[border-color,background-color,filter,transform] duration-[120ms] ease-out cursor-pointer active:translate-y-px",
+        "disabled:opacity-35 disabled:cursor-not-allowed [&_svg]:size-[18px]",
+        primary ? "bg-c-act border-c-act text-c-act-ink hover:brightness-105" : on ? "bg-c-on border-transparent" : "bg-c-panel border-c-line hover:bg-c-raised",
       )}
     >
       <span className={cx("flex items-center justify-between", primary ? "text-c-act-ink" : on ? "text-c-ok" : "text-c-muted")}>

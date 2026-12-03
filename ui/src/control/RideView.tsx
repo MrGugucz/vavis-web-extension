@@ -6,6 +6,7 @@ import { formatSec } from "@/lib/vavis/format";
 import type { TrainSummary } from "@/lib/vavis/types";
 import { searchTrains, sendAction } from "@/lib/vavis/actions";
 import { Btn, Empty, Section, cx } from "./ui";
+import { RideOptions } from "./RideControls";
 import mascotYou from "@/assets/gugu/gugu-you.svg";
 import mascotOops from "@/assets/gugu/gugu-oops.svg";
 import mascotSleep from "@/assets/gugu/gugu-sleep.svg";
@@ -126,7 +127,7 @@ function RouteList() {
             <button
               type="button"
               disabled={!canJump}
-              title={canJump ? `Skočit na ${st.shortName}` : "Skok jen v simulaci"}
+              title={canJump ? `Skočit na ${st.shortName}` : undefined}
               onClick={() => sendAction({ type: "jumpToStation", index: i })}
               className={cx(
                 "grid w-full grid-cols-[12px_1fr_auto] items-center gap-3 border-t border-c-line px-4 py-2 text-left",
@@ -162,17 +163,23 @@ function RouteList() {
 
 export function RideView() {
   const route = useVavis((s) => s.route);
+  const sim = useVavis((s) => s.source === "sim");
   return (
     <div className="flex flex-col gap-4 pb-2">
-      <Section title="Vlak">
-        <TrainPicker />
-      </Section>
-      {route ? (
-        <Section title="Trasa" actions={<span className="text-[12px] text-c-muted">klik na stanici = skok</span>} flush>
-          <div className="mt-2">
-            <RouteList />
-          </div>
+      {sim ? (
+        <Section title="Vlak">
+          <TrainPicker />
         </Section>
+      ) : null}
+      {route ? (
+        <>
+          <Section title="Trasa" actions={sim ? <span className="text-[12px] text-c-muted">klik na stanici = skok</span> : undefined} flush>
+            <div className="mt-2">
+              <RouteList />
+            </div>
+          </Section>
+          <RideOptions />
+        </>
       ) : (
         <RouteList />
       )}

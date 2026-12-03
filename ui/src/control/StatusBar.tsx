@@ -1,7 +1,7 @@
-// Stavový řádek: vlak, zpoždění a připojení (VAVIS.exe, RailDriver, zařízení) – vždy na očích.
+// Stav jízdy a připojení: souhrnné Oči v záhlaví (detail v nápovědě) a titulek stránky Jízda.
 import { useVavis } from "@/lib/vavis/store";
 import { lineLabel } from "@/lib/vavis/format";
-import { Dot, Eyes, type EyesState } from "./ui";
+import { Eyes, type EyesState } from "./ui";
 import { phaseLabel } from "./labels";
 
 type Conn = { tone: "ok" | "warn" | "bad" | "off"; text: string };
@@ -52,45 +52,26 @@ export function useConnections() {
 
 /** Oči v záhlaví okna. */
 export function HeaderEyes() {
-  const { eyes } = useConnections();
-  return <Eyes state={eyes.state} label={eyes.text} />;
+  const s = useVavis();
+  const { eyes, vavis, rail } = useConnections();
+  const devices = s.link === "open" ? `Panel otevřený na ${s.clients} zař.` : "Jádro nedostupné";
+  return <Eyes state={eyes.state} label={eyes.text} title={[vavis.text, rail.text, devices].join(" · ")} />;
 }
 
-export function StatusBar() {
+/** Titulek a podtitulek stránky Jízda: vlak, fáze, zpoždění, rychlost. */
+export function useRideHeading() {
   const s = useVavis();
-  const { vavis, rail } = useConnections();
-  const rd = s.raildriver;
-  const delay = Math.round(s.delayMin);
   const route = s.route;
-
-  return (
-    <div className="flex min-w-0 items-center gap-5 min-h-8 text-[13px] text-c-muted compact:gap-3">
-      {route ? (
-        <span className="flex items-baseline gap-3 min-w-0">
-          <b className="truncate font-[family-name:var(--font-display)] text-[20px] font-extrabold text-c-text">
-            {lineLabel(route.category, route.number)} {route.name}
-          </b>
-          <span className="tnum whitespace-nowrap">
-            {phaseLabel(s.phase)}
-            {delay >= 1 ? <span className="text-c-warn"> · zpoždění {delay} min</span> : null}
-          </span>
-        </span>
-      ) : (
-        <b className="min-w-0 truncate font-[family-name:var(--font-display)] text-[20px] font-extrabold text-c-text">{s.dataLoaded ? "Žádný vlak – vyber vpravo" : "Načítám data VAVIS…"}</b>
-      )}
-      <span className="flex-1" />
-      <span className="flex items-center gap-2 whitespace-nowrap" title={`${vavis.text} · ${s.wsUrl}`}>
-        <Dot tone={vavis.tone} />
-        <span className="compact:hidden">{vavis.text}</span>
-      </span>
-      <span className="flex items-center gap-2 whitespace-nowrap" title={[rail.text, rd.error ?? rd.dllPath].filter(Boolean).join(" · ")}>
-        <Dot tone={rail.tone} />
-        <span className="compact:hidden">{rail.text}</span>
-      </span>
-      <span className="flex items-center gap-2 whitespace-nowrap">
-        <Dot tone={s.link === "open" ? (s.clients > 0 ? "ok" : "off") : "bad"} />
-        {s.link === "open" ? `${s.clients} ${s.clients === 1 ? "zařízení" : "zařízení"}` : "jádro nedostupné"}
-      </span>
-    </div>
-  );
+  if (!route) return { title: s.dataLoaded ? "Žádný vlak" : "Načítám data VAVIS…", subtitle: s.source === "hybrid" ? "Vyber vlak ve VAVIS.exe" : "Vyber vlak vpravo" };
+  const delay = Math.round(s.delayMin);
+  return {
+    title: `${lineLabel(route.category, route.number)} ${route.name}`.trim(),
+    subtitle: (
+      <>
+        {phaseLabel(s.phase)}
+        {delay >= 1 ? <span className="text-c-warn"> · zpoždění {delay} min</span> : " · včas"}
+        {` · ${Math.round(s.speedKmh)} km/h · ${s.positionKm.toFixed(1).replace(".", ",")} km`}
+      </>
+    ),
+  };
 }

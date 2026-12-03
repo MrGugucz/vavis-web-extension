@@ -115,11 +115,13 @@ export function Banner({ tone, icon, title, children, action }: { tone: "watch" 
 }
 
 /** Titulek obrazovky (styl `title`: Nunito 800). */
-export function Title({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+export function Title({ children, subtitle, actions }: { children: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="flex items-center gap-3">
-      <h1 className="m-0 font-[family-name:var(--font-display)] text-[22px] font-extrabold leading-tight">{children}</h1>
-      <span className="flex-1" />
+    <div className="flex min-w-0 items-center gap-4">
+      <div className="min-w-0 flex-1">
+        <h1 className="m-0 truncate font-[family-name:var(--font-display)] text-[22px] font-extrabold leading-tight">{children}</h1>
+        {subtitle ? <div className="mt-0.5 truncate text-[13px] text-c-muted tnum">{subtitle}</div> : null}
+      </div>
       {actions}
     </div>
   );

@@ -6,18 +6,22 @@ import { Title, cx } from "./ui";
 
 export function Page({
   title,
+  subtitle,
   actions,
   children,
   scroll = true,
 }: {
   title: ReactNode;
+  subtitle?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   scroll?: boolean;
 }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 compact:gap-3">
-      <Title actions={actions}>{title}</Title>
+      <Title subtitle={subtitle} actions={actions}>
+        {title}
+      </Title>
       <UpdateBanner />
       <div
         className={cx(

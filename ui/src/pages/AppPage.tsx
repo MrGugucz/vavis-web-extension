@@ -9,8 +9,8 @@ import {
   TrainFront,
 } from "lucide-react";
 import { connectVavis } from "@/lib/vavis/socket";
-import { HeaderEyes, StatusBar } from "@/control/StatusBar";
-import { RideControls } from "@/control/RideControls";
+import { HeaderEyes, useRideHeading } from "@/control/StatusBar";
+import { RideToolbar, SourceSwitch } from "@/control/RideControls";
 import { RideView } from "@/control/RideView";
 import { MessagesView } from "@/control/MessagesView";
 import { ShareView } from "@/control/ShareView";
@@ -58,6 +58,26 @@ function NavButton({
       {v.icon}
       <span className="compact:sr-only">{v.label}</span>
     </button>
+  );
+}
+
+/** Jízda: titulek = vlak, vlevo náhled a lišta, vpravo vlak, ovládání a trasa. */
+function RidePage() {
+  const h = useRideHeading();
+  return (
+    <Page title={h.title} subtitle={h.subtitle} actions={<SourceSwitch />} scroll={false}>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_360px] gap-6 compact:grid-cols-[minmax(0,1fr)_300px] compact:gap-4">
+        <section className="flex min-h-0 min-w-0 flex-col gap-3">
+          <div className="flex min-h-0 flex-1 items-start justify-center">
+            <PanelPreview className="h-full" />
+          </div>
+          <RideToolbar />
+        </section>
+        <aside className="-mr-3 min-h-0 overflow-auto pr-3">
+          <RideView />
+        </aside>
+      </div>
+    </Page>
   );
 }
 
@@ -127,22 +147,7 @@ export function AppPage() {
       </nav>
 
       <main className="flex min-h-0 min-w-0 flex-col px-6 pt-5 pb-4 compact:px-4 compact:pt-3 compact:pb-2">
-        {view === "ride" && (
-          <Page title="Jízda" scroll={false}>
-            <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_380px] gap-6 compact:grid-cols-[minmax(0,1fr)_300px] compact:gap-4">
-              <section className="flex min-h-0 min-w-0 flex-col gap-4 compact:gap-2">
-                <StatusBar />
-                <div className="flex min-h-0 flex-1 items-start justify-center">
-                  <PanelPreview className="h-full" />
-                </div>
-                <RideControls />
-              </section>
-              <aside className="-mr-3 min-h-0 overflow-auto pr-3">
-                <RideView />
-              </aside>
-            </div>
-          </Page>
-        )}
+        {view === "ride" && <RidePage />}
         {view === "messages" && <MessagesView />}
         {view === "share" && <ShareView />}
         {view === "raildriver" && <RailDriverView />}
