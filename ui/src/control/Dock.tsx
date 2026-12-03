@@ -1,8 +1,10 @@
-// Dok s velkými klávesami F1–F6 – nejčastější akce během streamu.
+// Dok s velkými klávesami – nejčastější akce během streamu. Zkratky jdou změnit v Nastavení.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bell, BellRing, Clock, MessageSquare, Pin, Toilet } from "lucide-react";
 import { useVavis } from "@/lib/vavis/store";
-import { sendAction } from "@/lib/vavis/actions";
+import { isTauri, sendAction, type ShortcutAction } from "@/lib/vavis/actions";
+import { SHORTCUT_ACTIONS, eventToKey, formatKey, useShortcutSettings } from "@/lib/vavis/shortcuts";
+import { listen } from "@tauri-apps/api/event";
 import type { ScreenKind } from "@/lib/vavis/types";
 import { Kbd, cx } from "./ui";
 import { SCREEN_LABELS } from "./labels";
@@ -36,6 +38,7 @@ const PIN_OPTIONS: (ScreenKind | null)[] = [null, "nextBig", "nextTable", "speed
 
 export function Dock({ onOpenMessages }: { onOpenMessages: () => void }) {
   const s = useVavis();
+  const { shortcuts, requestKeyMode } = useShortcutSettings();
   const [pinOpen, setPinOpen] = useState(false);
   const pinRef = useRef<HTMLDivElement>(null);
   const hybrid = s.source === "hybrid";
@@ -43,27 +46,51 @@ export function Dock({ onOpenMessages }: { onOpenMessages: () => void }) {
   const requestActive = nextStop ? (s.requestOverride ?? nextStop.request) : false;
   const a = s.announce;
 
-  const actions = useRef<Record<string, () => void>>({});
+  const actions = useRef<Record<ShortcutAction, () => void>>({} as Record<ShortcutAction, () => void>);
   actions.current = {
-    F1: () => s.canAnnounce && sendAction({ type: "playZastavime" }),
-    F2: () => requestActive && sendAction({ type: "setRequestPressed", value: !s.requestPressed }),
-    F3: () => sendAction({ type: "setWaiting", value: !s.waiting }),
-    F4: () => sendAction({ type: "setWcBroken", value: !s.wcBroken }),
-    F5: () => onOpenMessages(),
-    F6: () => setPinOpen((v) => !v),
+    // 1. stisk = signalizace (jádro samo pustí hlášení, jednou na stanici); další stisk podle Nastavení
+    requestStop: () => {
+      if (!requestActive) return;
+      if (requestKeyMode === "repeat" && s.requestPressed) {
+        if (s.canAnnounce && !a.playing) void sendAction({ type: "playZastavime" });
+        return;
+      }
+      void sendAction({ type: "setRequestPressed", value: !s.requestPressed });
+    },
+    waiting: () => void sendAction({ type: "setWaiting", value: !s.waiting }),
+    wcBroken: () => void sendAction({ type: "setWcBroken", value: !s.wcBroken }),
+    message: () => onOpenMessages(),
+    pin: () => setPinOpen((v) => !v),
   };
 
+  // zkratky v okně aplikace (globální obsluhuje Windows → událost „shortcut“ níže)
+  const shortcutsRef = useRef(shortcuts);
+  shortcutsRef.current = shortcuts;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const f = actions.current[e.key];
-      if (f && !e.repeat) {
-        e.preventDefault();
-        f();
-      }
       if (e.key === "Escape") setPinOpen(false);
+      // F5 / Ctrl+R by v okně (WebView) znovu načetly stránku – i když na nich žádná zkratka není
+      if (e.code === "F5" || (e.ctrlKey && e.code === "KeyR")) e.preventDefault();
+      if (e.repeat) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      const k = eventToKey(e);
+      const hit = SHORTCUT_ACTIONS.find(({ id }) => !shortcutsRef.current[id].global && shortcutsRef.current[id].key === k);
+      if (hit) {
+        e.preventDefault();
+        actions.current[hit.id]();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    const un = listen<ShortcutAction>("shortcut", (e) => actions.current[e.payload]?.());
+    return () => {
+      void un.then((f) => f());
+    };
   }, []);
 
   useEffect(() => {
@@ -75,48 +102,43 @@ export function Dock({ onOpenMessages }: { onOpenMessages: () => void }) {
     return () => window.removeEventListener("mousedown", close);
   }, [pinOpen]);
 
-  const zastavimeSub = a.playing
-    ? "Hraje…"
+  const kbd = (id: ShortcutAction) => formatKey(shortcuts[id].key) + (shortcuts[id].global ? " ●" : "");
+  const again = requestKeyMode === "repeat" ? "znovu = zopakovat hlášení" : "znovu = zrušit";
+  const requestSub = a.playing
+    ? "Hraje hlášení…"
     : a.lastError
       ? a.lastError
-      : s.canAnnounce
-        ? nextStop?.shortName
-        : "jen před zastávkou na znamení";
+      : s.requestPressed
+        ? `stisknuta · ${again}`
+        : requestActive
+          ? nextStop?.shortName
+          : "příští stanice není na znamení";
 
   return (
     <div className="relative flex gap-2.5">
       <Key
-        k="F1"
+        k={kbd("requestStop")}
         grow={1.7}
-        primary={s.canAnnounce}
-        disabled={!s.canAnnounce || a.playing}
-        icon={<BellRing />}
-        label="Zastavíme"
-        sub={<span className={a.lastError && !a.playing ? "text-c-bad" : undefined}>{zastavimeSub}</span>}
-        title={a.lastError ?? "Příští stanice …, zastavíme."}
-        onPress={actions.current.F1}
-      />
-      <Key
-        k="F2"
+        primary={requestActive && !s.requestPressed}
         on={s.requestPressed}
         disabled={!requestActive}
-        title={!requestActive ? "Příští stanice není na znamení" : hybrid ? "Stisk vydrží do příjezdu do stanice" : undefined}
-        icon={<Bell />}
-        label="Signalizace"
-        sub={s.requestPressed ? "stisknuta" : "nestisknuta"}
-        onPress={actions.current.F2}
+        icon={s.requestPressed ? <BellRing /> : <Bell />}
+        label="Na znamení"
+        sub={<span className={a.lastError && !a.playing ? "text-c-bad" : undefined}>{requestSub}</span>}
+        title={a.lastError ?? (!requestActive ? "Příští stanice není na znamení" : hybrid ? "Signalizace + „Příští stanice …, zastavíme“. Stisk vydrží do příjezdu do stanice." : "Signalizace + „Příští stanice …, zastavíme“.")}
+        onPress={() => actions.current.requestStop()}
       />
-      <Key k="F3" on={s.waiting} icon={<Clock />} label="Čekání na přípoj" sub={s.waiting ? "zobrazeno" : "vypnuto"} onPress={actions.current.F3} />
-      <Key k="F4" on={s.wcBroken} icon={<Toilet />} label="WC mimo provoz" sub={s.wcBroken ? "zobrazeno" : "vypnuto"} onPress={actions.current.F4} />
-      <Key k="F5" on={s.messageActive} icon={<MessageSquare />} label="Operativní zpráva" sub={s.messageActive && s.message ? s.message.category : "otevřít"} onPress={actions.current.F5} />
+      <Key k={kbd("waiting")} on={s.waiting} icon={<Clock />} label="Čekání na přípoj" sub={s.waiting ? "zobrazeno" : "vypnuto"} onPress={() => actions.current.waiting()} />
+      <Key k={kbd("wcBroken")} on={s.wcBroken} icon={<Toilet />} label="WC mimo provoz" sub={s.wcBroken ? "zobrazeno" : "vypnuto"} onPress={() => actions.current.wcBroken()} />
+      <Key k={kbd("message")} on={s.messageActive} icon={<MessageSquare />} label="Operativní zpráva" sub={s.messageActive && s.message ? s.message.category : "otevřít"} onPress={() => actions.current.message()} />
       <div ref={pinRef} className="flex basis-0 grow min-w-0">
         <Key
-          k="F6"
+          k={kbd("pin")}
           on={s.pinnedScreen !== null}
           icon={<Pin />}
           label="Připnout obrazovku"
           sub={s.pinnedScreen ? SCREEN_LABELS[s.pinnedScreen] : "automaticky"}
-          onPress={actions.current.F6}
+          onPress={() => actions.current.pin()}
         />
         {pinOpen ? (
           <div role="menu" className="absolute bottom-[calc(100%+8px)] right-0 w-64 rounded-[10px] border border-c-line bg-c-panel p-1.5 shadow-[0_12px_32px_rgba(0,0,0,.45)]">

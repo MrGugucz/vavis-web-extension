@@ -64,13 +64,32 @@ export interface Settings {
   lanIp: string | null;
   checkUpdates: boolean;
   setupDone: boolean;
+  shortcuts: Shortcuts;
+  requestKeyMode: RequestKeyMode;
 }
+
+/** Zkratka: `key` jako `F1` nebo `Ctrl+Shift+KeyN` (KeyboardEvent.code), null = žádná. */
+export interface Shortcut {
+  key: string | null;
+  global: boolean;
+}
+
+export type ShortcutAction = "requestStop" | "waiting" | "wcBroken" | "message" | "pin";
+export type Shortcuts = Record<ShortcutAction, Shortcut>;
+/** toggle = další stisk signalizaci zruší, repeat = další stisk hlášení zopakuje. */
+export type RequestKeyMode = "toggle" | "repeat";
 
 export const networkInfo = () => invoke<NetworkInfo>("network_info");
 export const searchTrains = (query: string) => invoke<TrainSummary[]>("search_trains", { query });
 export const getReasons = () => invoke<string[]>("get_reasons");
 export const getSettings = () => invoke<Settings>("get_settings");
-export const saveSettings = (settings: Settings) => invoke<void>("save_settings", { settings });
+/** Vrací chyby globálních zkratek (prázdné = v pořádku). */
+export const saveSettings = async (settings: Settings) => {
+  const errors = await invoke<string[]>("save_settings", { settings });
+  window.dispatchEvent(new CustomEvent<Settings>("vavis-settings", { detail: settings }));
+  return errors;
+};
+export const shortcutErrors = () => invoke<string[]>("shortcut_errors");
 export const pickVavisDir = () => invoke<string | null>("pick_vavis_dir");
 export const pickDllPath = () => invoke<string | null>("pick_dll_path");
 export const audioDevices = () => invoke<string[]>("audio_devices");

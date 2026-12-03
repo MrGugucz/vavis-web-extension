@@ -1,4 +1,4 @@
-// Okno aplikace – rozložení B: lišta pohledů vlevo, náhled uprostřed, obsah pohledu vpravo, dok F1–F6 dole.
+// Okno aplikace – rozložení B: lišta pohledů vlevo, náhled uprostřed, obsah pohledu vpravo, dok s klávesami dole.
 import { useEffect, useState, type ReactNode } from "react";
 import { Gauge, MessageSquare, QrCode, Settings as SettingsIcon, TrainFront } from "lucide-react";
 import { VavisPanel } from "@/display/VavisPanel";

@@ -6,6 +6,68 @@ use std::path::{Path, PathBuf};
 
 pub const DEFAULT_PORT: u16 = 8080;
 
+/// Jedna klávesová zkratka. `key` je zápis jako `F1` nebo `Ctrl+Shift+KeyN` (kódy z `KeyboardEvent.code`);
+/// `None` = bez zkratky. `global` = funguje i mimo okno aplikace (Windows ji pak ostatním programům nepředá).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Shortcut {
+    pub key: Option<String>,
+    pub global: bool,
+}
+
+impl Shortcut {
+    fn local(key: &str) -> Shortcut {
+        Shortcut { key: Some(key.into()), global: false }
+    }
+}
+
+/// Zkratky akcí v doku.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Shortcuts {
+    pub request_stop: Shortcut,
+    pub waiting: Shortcut,
+    pub wc_broken: Shortcut,
+    pub message: Shortcut,
+    pub pin: Shortcut,
+}
+
+impl Default for Shortcuts {
+    fn default() -> Self {
+        Shortcuts {
+            request_stop: Shortcut::local("F1"),
+            waiting: Shortcut::local("F2"),
+            wc_broken: Shortcut::local("F3"),
+            message: Shortcut::local("F4"),
+            pin: Shortcut::local("F5"),
+        }
+    }
+}
+
+impl Shortcuts {
+    /// (id akce, zkratka) – id posílá aplikace oknu při stisku globální zkratky.
+    pub fn entries(&self) -> [(&'static str, &Shortcut); 5] {
+        [
+            ("requestStop", &self.request_stop),
+            ("waiting", &self.waiting),
+            ("wcBroken", &self.wc_broken),
+            ("message", &self.message),
+            ("pin", &self.pin),
+        ]
+    }
+}
+
+/// Chování tlačítka „Na znamení“ po prvním stisku.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum RequestKeyMode {
+    /// Další stisk signalizaci zruší.
+    #[default]
+    Toggle,
+    /// Další stisk hlášení zopakuje.
+    Repeat,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -20,6 +82,8 @@ pub struct Settings {
     pub check_updates: bool,
     /// Průvodce prvním spuštěním už proběhl.
     pub setup_done: bool,
+    pub shortcuts: Shortcuts,
+    pub request_key_mode: RequestKeyMode,
 }
 
 impl Default for Settings {
@@ -34,6 +98,8 @@ impl Default for Settings {
             lan_ip: None,
             check_updates: true,
             setup_done: false,
+            shortcuts: Shortcuts::default(),
+            request_key_mode: RequestKeyMode::Toggle,
         }
     }
 }

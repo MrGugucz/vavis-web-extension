@@ -12,6 +12,7 @@ pub mod server;
 pub mod engine;
 pub mod app;
 pub mod window_size;
+pub mod hotkeys;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -19,6 +20,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(hotkeys::plugin())
         // pamatuje si velikost, polohu a maximalizaci okna mezi spuštěními;
         // hlavní okno obnovujeme sami (window_size.rs – oprava zmenšování při různém měřítku monitorů)
         .plugin(tauri_plugin_window_state::Builder::default().skip_initial_state("main").build())
@@ -31,6 +33,9 @@ pub fn run() {
             // vše běží na tokio runtime Tauri
             let state = tauri::async_runtime::block_on(async { app::start() });
             app.manage(state);
+            app.manage(hotkeys::Hotkeys::default());
+            let shortcuts = app.state::<app::AppState>().settings.lock().unwrap().shortcuts.clone();
+            hotkeys::apply(app.handle(), &shortcuts);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -40,6 +45,7 @@ pub fn run() {
             app::get_reasons,
             app::get_settings,
             app::save_settings,
+            app::shortcut_errors,
             app::network_info,
             app::audio_devices,
             app::pick_vavis_dir,

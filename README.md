@@ -21,7 +21,7 @@ rychlost a polohu GPS. Do souborů VAVIS nic nezapisuje.
 
 1. Spusť **VAVIS.exe** a **Train Simulator Classic** (nebo jen aplikaci – umí i režim Simulace).
 2. V aplikaci v pohledu **Jízda** vyhledej vlak (např. `879`) a načti ho.
-3. Spodní dok má zkratky **F1–F6** (fungují, když je okno aplikace aktivní).
+3. Spodní dok má zkratky **F1–F5** (F1 = Na znamení). V **Nastavení → Zkratky** jdou změnit a každá může být globální – pak funguje i ve hře.
 
 ## OBS
 

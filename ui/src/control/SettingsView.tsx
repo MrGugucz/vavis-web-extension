@@ -1,10 +1,12 @@
-// Pohled Nastavení: složka VAVIS, VAVIS.exe, port, zvukový výstup. Ukládá se do %APPDATA%.
+// Pohled Nastavení: složka VAVIS, VAVIS.exe, port, zvukový výstup, zkratky. Ukládá se do %APPDATA%.
 import { useEffect, useState } from "react";
 import { FolderOpen, RefreshCw, Save, Wand2 } from "lucide-react";
 import { getVersion } from "@tauri-apps/api/app";
 import { checkForUpdate, installUpdate, UpdateStatus, type UpdateState } from "./Updates";
 import { useVavis } from "@/lib/vavis/store";
-import { audioDevices, getSettings, networkInfo, pickVavisDir, saveSettings, type Settings } from "@/lib/vavis/actions";
+import { audioDevices, getSettings, networkInfo, pickVavisDir, saveSettings, shortcutErrors, type Settings } from "@/lib/vavis/actions";
+import { DEFAULT_SHORTCUTS } from "@/lib/vavis/shortcuts";
+import { ShortcutsSection } from "./ShortcutsSection";
 import { Btn, Field, Section, Switch } from "./ui";
 
 export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
@@ -19,9 +21,13 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
 
   useEffect(() => {
     getSettings().then((x) => {
-      setForm(x);
-      setSaved(x);
+      const full = { ...x, shortcuts: { ...DEFAULT_SHORTCUTS, ...x.shortcuts }, requestKeyMode: x.requestKeyMode ?? "toggle" };
+      setForm(full);
+      setSaved(full);
     });
+    shortcutErrors()
+      .then((errs) => errs.length && setMsg({ ok: false, text: `Globální zkratky: ${errs.join("; ")}` }))
+      .catch(() => undefined);
     audioDevices().then(setDevices).catch(() => setDevices([]));
     getVersion().then(setVersion).catch(() => undefined);
     networkInfo()
@@ -38,8 +44,9 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
     try {
       // průvodce mohl mezitím uložit „hotovo“ – nepřepsat ho starou hodnotou
       const cur = await getSettings();
-      await saveSettings({ ...form, setupDone: cur.setupDone });
-      setMsg({ ok: true, text: needsRestart ? "Uloženo. Port a zvukový výstup se použijí po restartu aplikace." : "Uloženo." });
+      const errs = await saveSettings({ ...form, setupDone: cur.setupDone });
+      if (errs.length) setMsg({ ok: false, text: `Uloženo, ale některé globální zkratky nejdou: ${errs.join("; ")}` });
+      else setMsg({ ok: true, text: needsRestart ? "Uloženo. Port a zvukový výstup se použijí po restartu aplikace." : "Uloženo." });
       setSaved(form);
     } catch (e) {
       setMsg({ ok: false, text: String(e) });
@@ -87,6 +94,13 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
           </select>
         </Field>
       </Section>
+
+      <ShortcutsSection
+        shortcuts={form.shortcuts}
+        requestKeyMode={form.requestKeyMode}
+        onShortcuts={(v) => set("shortcuts", v)}
+        onRequestKeyMode={(v) => set("requestKeyMode", v)}
+      />
 
       <Section title="Průvodce">
         <div>

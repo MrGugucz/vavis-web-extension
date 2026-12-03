@@ -1,4 +1,4 @@
-// Průvodce prvním spuštěním: složka VAVIS → RailDriver → zvuk → OBS a mobil → klávesy F1–F6.
+// Průvodce prvním spuštěním: složka VAVIS → RailDriver → zvuk → OBS a mobil → klávesy F1–F5.
 // Každý krok se ukládá hned; průvodce jde spustit znovu z Nastavení.
 import { useEffect, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -10,12 +10,11 @@ import { Btn, Dot, Kbd, cx } from "./ui";
 const STEPS = ["Vítej", "Složka VAVIS", "RailDriver", "Zvuk", "OBS a mobil", "Hotovo"] as const;
 
 const KEYS: [string, string][] = [
-  ["F1", "Hlášení „Příští stanice …, zastavíme“"],
-  ["F2", "Signalizace – stisk tlačítka „zastavit na znamení“ (i s VAVIS.exe)"],
-  ["F3", "Čekání na přípoj – zobrazit / skrýt"],
-  ["F4", "WC mimo provoz – zobrazit / skrýt"],
-  ["F5", "Operativní zpráva – otevře pohled Zprávy"],
-  ["F6", "Připnutí obrazovky panelu"],
+  ["F1", "Na znamení – signalizace a hlášení „Příští stanice …, zastavíme“"],
+  ["F2", "Čekání na přípoj – zobrazit / skrýt"],
+  ["F3", "WC mimo provoz – zobrazit / skrýt"],
+  ["F4", "Operativní zpráva – otevře pohled Zprávy"],
+  ["F5", "Připnutí obrazovky panelu"],
 ];
 
 function Status({ tone, children }: { tone: "ok" | "warn" | "bad" | "off"; children: ReactNode }) {
@@ -191,7 +190,7 @@ export function SetupWizard({ onClose }: { onClose: () => void }) {
     default:
       body = (
         <>
-          <p className="m-0">Hotovo. Během streamu ti nejvíc pomůžou klávesy (fungují, když je okno aplikace aktivní):</p>
+          <p className="m-0">Hotovo. Během streamu ti nejvíc pomůžou klávesy (jdou změnit v Nastavení → Zkratky, i jako globální, aby fungovaly ve hře):</p>
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
             {KEYS.map(([k, t]) => (
               <li key={k} className="flex items-center gap-3">

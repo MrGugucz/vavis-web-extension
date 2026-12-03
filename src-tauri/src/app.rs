@@ -141,10 +141,16 @@ pub fn get_settings(state: St) -> Settings {
 }
 
 /// Uloží nastavení a hned použije, co jde bez restartu (port a zvukový výstup až po restartu).
+/// Vrací chyby globálních zkratek (prázdné = vše v pořádku).
 #[tauri::command]
-pub fn save_settings(state: St, settings: Settings) -> Result<(), String> {
+pub fn save_settings(app: tauri::AppHandle, state: St, settings: Settings) -> Result<Vec<String>, String> {
     let old = state.settings.lock().unwrap().clone();
     settings.save().map_err(|e| format!("Nastavení se nepodařilo uložit: {e}"))?;
+    let shortcut_errors = if settings.shortcuts != old.shortcuts {
+        crate::hotkeys::apply(&app, &settings.shortcuts)
+    } else {
+        tauri::Manager::state::<crate::hotkeys::Hotkeys>(&app).errors()
+    };
     if settings.ws_url != old.ws_url {
         state.engine.send(EngineMsg::Action(Action::SetWsUrl { value: settings.ws_url.clone() }));
     }
@@ -164,7 +170,13 @@ pub fn save_settings(state: St, settings: Settings) -> Result<(), String> {
         }
     }
     *state.settings.lock().unwrap() = settings;
-    Ok(())
+    Ok(shortcut_errors)
+}
+
+/// Chyby z poslední registrace globálních zkratek.
+#[tauri::command]
+pub fn shortcut_errors(hotkeys: tauri::State<'_, crate::hotkeys::Hotkeys>) -> Vec<String> {
+    hotkeys.errors()
 }
 
 #[derive(Serialize)]
