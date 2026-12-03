@@ -26,7 +26,7 @@ export function StatusBar() {
       : { tone: "warn" as const, text: "RailDriver čeká na hru" };
 
   return (
-    <div className="flex items-center gap-5 min-h-8 text-[13px] text-c-muted">
+    <div className="flex min-w-0 items-center gap-5 min-h-8 text-[13px] text-c-muted compact:gap-3">
       {route ? (
         <span className="flex items-baseline gap-3 min-w-0">
           <b className="text-[16px] font-semibold text-c-text truncate">
@@ -38,16 +38,16 @@ export function StatusBar() {
           </span>
         </span>
       ) : (
-        <b className="text-[16px] font-semibold text-c-text">{s.dataLoaded ? "Žádný vlak – vyberte vpravo" : "Načítám data VAVIS…"}</b>
+        <b className="min-w-0 truncate text-[16px] font-semibold text-c-text">{s.dataLoaded ? "Žádný vlak – vyberte vpravo" : "Načítám data VAVIS…"}</b>
       )}
       <span className="flex-1" />
-      <span className="flex items-center gap-2 whitespace-nowrap" title={s.wsUrl}>
+      <span className="flex items-center gap-2 whitespace-nowrap" title={`${vavis.text} · ${s.wsUrl}`}>
         <Dot tone={vavis.tone} />
-        {vavis.text}
+        <span className="compact:hidden">{vavis.text}</span>
       </span>
-      <span className="flex items-center gap-2 whitespace-nowrap" title={rd.error ?? rd.dllPath ?? ""}>
+      <span className="flex items-center gap-2 whitespace-nowrap" title={[rail.text, rd.error ?? rd.dllPath].filter(Boolean).join(" · ")}>
         <Dot tone={rail.tone} />
-        {rail.text}
+        <span className="compact:hidden">{rail.text}</span>
       </span>
       <span className="flex items-center gap-2 whitespace-nowrap">
         <Dot tone={s.link === "open" ? (s.clients > 0 ? "ok" : "off") : "bad"} />

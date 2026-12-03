@@ -63,7 +63,7 @@ export function AppPage() {
   const settings = { id: "settings" as View, label: "Nastavení", icon: <SettingsIcon /> };
 
   return (
-    <div className="ctl grid h-full grid-cols-[72px_1fr] grid-rows-[1fr_auto] overflow-hidden">
+    <div className="ctl grid h-full select-none grid-cols-[72px_minmax(0,1fr)] grid-rows-[1fr_auto] overflow-hidden">
       <nav className="row-span-2 flex flex-col items-center gap-1.5 border-r border-c-line bg-c-panel py-3">
         {VIEWS.map((v) => (
           <NavButton key={v.id} v={v} active={view === v.id} onClick={() => setView(v.id)} />
@@ -72,7 +72,7 @@ export function AppPage() {
         <NavButton v={settings} active={view === "settings"} onClick={() => setView("settings")} />
       </nav>
 
-      <main className="grid min-h-0 grid-cols-[1fr_380px] gap-4 p-4 compact:grid-cols-[1fr_300px] compact:gap-3 compact:p-3">
+      <main className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_380px] gap-4 p-4 compact:grid-cols-[minmax(0,1fr)_300px] compact:gap-3 compact:p-3">
         <section className="flex min-h-0 min-w-0 flex-col gap-3 compact:gap-2">
           <UpdateBanner />
           <StatusBar />
@@ -92,7 +92,7 @@ export function AppPage() {
         </aside>
       </main>
 
-      <footer className="border-t border-c-line bg-c-panel px-4 pt-3 pb-4 compact:px-3 compact:pt-2 compact:pb-2">
+      <footer className="min-w-0 border-t border-c-line bg-c-panel px-4 pt-3 pb-4 compact:px-3 compact:pt-2 compact:pb-2">
         <Dock onOpenMessages={() => setView("messages")} />
       </footer>
       {wizard && (

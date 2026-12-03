@@ -94,19 +94,21 @@ pub fn compose_zastavime(cfg: &VavisConfig, rawbank: &Path, sr70: &str, category
     Ok(files)
 }
 
-/// Zkušební hlášení pro průvodce: znělka + „příští stanice <první stanice z RawBank>, zastavíme“.
+/// Zkušební hlášení pro průvodce: Humoreska + „Příští stanice Praha hlavní nádraží, zastavíme“.
+pub const TEST_STATION_SR70: &str = "5457076";
+
 pub fn compose_test_announcement(cfg: &VavisConfig, rawbank: &Path) -> Result<Vec<PathBuf>, AnnounceError> {
     let veh = cfg.selected_vehicle().ok_or_else(|| AnnounceError::Config(format!("souprava {} nenalezena", cfg.selected_composition)))?;
     let lang = veh.lang_folders.iter().find(|l| l.starts_with("CZ")).ok_or(AnnounceError::NoCzechFolder)?;
-    let r4 = rawbank.join(lang).join("R4");
-    let mut stations: Vec<String> = std::fs::read_dir(&r4)
-        .map_err(|_| AnnounceError::MissingFile(r4.clone()))?
-        .filter_map(|e| e.ok())
-        .filter_map(|e| e.file_name().to_str().and_then(|n| n.strip_suffix(".mp3")).map(String::from))
+    let base = rawbank.join(lang);
+    let files: Vec<PathBuf> = ["Znelky/humoreska".to_string(), "Slova/prististanice".into(), format!("R4/{TEST_STATION_SR70}"), "Slova/zastavime".into()]
+        .iter()
+        .map(|f| base.join(format!("{f}.mp3")))
         .collect();
-    stations.sort();
-    let sr70 = stations.first().ok_or_else(|| AnnounceError::MissingFile(r4.clone()))?;
-    compose_zastavime(cfg, rawbank, sr70, "Os")
+    if let Some(missing) = files.iter().find(|p| !p.exists()) {
+        return Err(AnnounceError::MissingFile(missing.clone()));
+    }
+    Ok(files)
 }
 
 /// Automaticky jen na hraně „nestisknuto → stisknuto“ a nejvýš jednou na stanici.

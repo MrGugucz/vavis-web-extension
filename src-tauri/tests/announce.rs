@@ -175,8 +175,9 @@ fn announcement_without_vavis_dir_is_clear_error() {
 }
 
 #[test]
-fn test_announcement_uses_gong_and_some_station() {
+fn test_announcement_is_humoreska_and_praha_hl_n() {
     let (_d, cfg, rb) = setup();
+    std::fs::write(rb.join("CZ3/R4/5457076.mp3"), b"").unwrap();
     let v = compose_test_announcement(&cfg, &rb).unwrap();
-    assert_eq!(rel(&rb, &v), ["CZ3/Znelky/gong.mp3", "CZ3/Slova/prististanice.mp3", "CZ3/R4/5100007.mp3", "CZ3/Slova/zastavime.mp3"]);
+    assert_eq!(rel(&rb, &v), ["CZ3/Znelky/humoreska.mp3", "CZ3/Slova/prististanice.mp3", "CZ3/R4/5457076.mp3", "CZ3/Slova/zastavime.mp3"]);
 }
