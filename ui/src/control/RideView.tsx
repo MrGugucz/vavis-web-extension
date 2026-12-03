@@ -5,7 +5,7 @@ import { useVavis } from "@/lib/vavis/store";
 import { formatSec } from "@/lib/vavis/format";
 import type { TrainSummary } from "@/lib/vavis/types";
 import { searchTrains, sendAction } from "@/lib/vavis/actions";
-import { Btn, Empty, cx } from "./ui";
+import { Btn, Empty, Section, cx } from "./ui";
 import mascotYou from "@/assets/gugu/gugu-you.svg";
 import mascotOops from "@/assets/gugu/gugu-oops.svg";
 import mascotSleep from "@/assets/gugu/gugu-sleep.svg";
@@ -58,13 +58,13 @@ function TrainPicker() {
       </form>
       {results && results.length === 0 ? <p className="m-0 text-[13px] text-c-muted">Vlak „{query}“ v jízdním řádu VAVIS není.</p> : null}
       {results && results.length > 0 ? (
-        <ul className="m-0 p-0 list-none max-h-48 overflow-auto rounded-[10px] border border-c-line">
+        <ul className="m-0 p-0 list-none max-h-48 overflow-auto rounded-[10px] border border-c-line bg-c-raised">
           {results.flatMap((t) =>
             t.variants.map((v) => (
               <li key={t.number + v.variantId}>
                 <button
                   type="button"
-                  className="w-full text-left px-3 py-2 border-b border-c-line/60 hover:bg-c-raised cursor-pointer"
+                  className="w-full text-left px-3 py-2 border-b border-c-line hover:bg-c-raised-hover cursor-pointer"
                   onClick={() => {
                     void sendAction({ type: "loadRoute", number: t.number, variantId: v.variantId });
                     setResults(null);
@@ -129,8 +129,8 @@ function RouteList() {
               title={canJump ? `Skočit na ${st.shortName}` : "Skok jen v simulaci"}
               onClick={() => sendAction({ type: "jumpToStation", index: i })}
               className={cx(
-                "grid w-full grid-cols-[12px_1fr_auto] items-center gap-3 border-b border-c-line/50 px-4 py-2 text-left",
-                canJump ? "cursor-pointer hover:bg-c-raised" : "cursor-default",
+                "grid w-full grid-cols-[12px_1fr_auto] items-center gap-3 border-t border-c-line px-4 py-2 text-left",
+                canJump ? "cursor-pointer hover:bg-c-raised-hover" : "cursor-default",
                 now && "bg-c-raised",
                 done && "text-c-muted",
               )}
@@ -161,15 +161,21 @@ function RouteList() {
 }
 
 export function RideView() {
+  const route = useVavis((s) => s.route);
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="p-4 border-b border-c-line">
+    <div className="flex flex-col gap-4 pb-2">
+      <Section title="Vlak">
         <TrainPicker />
-      </div>
-      <div className="px-4 pt-3 pb-2 text-[13px] font-semibold text-c-muted">Trasa · klik = skok na stanici</div>
-      <div className="flex-1 min-h-0 overflow-auto">
+      </Section>
+      {route ? (
+        <Section title="Trasa" actions={<span className="text-[12px] text-c-muted">klik na stanici = skok</span>} flush>
+          <div className="mt-2">
+            <RouteList />
+          </div>
+        </Section>
+      ) : (
         <RouteList />
-      </div>
+      )}
     </div>
   );
 }

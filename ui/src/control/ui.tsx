@@ -21,8 +21,8 @@ export function Btn({ variant = "default", className, ...p }: ButtonHTMLAttribut
       type="button"
       {...p}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-[10px] border px-3 py-[7px] text-[14px] font-semibold transition-[border-color,background-color,filter,transform] duration-[120ms] ease-out active:translate-y-px",
-        "disabled:opacity-40 disabled:pointer-events-none cursor-pointer [&_svg]:size-4 [&_svg]:shrink-0",
+        "inline-flex h-9 items-center justify-center gap-2 rounded-[10px] border px-4 text-[14px] font-semibold whitespace-nowrap transition-[border-color,background-color,filter,transform] duration-[120ms] ease-out active:translate-y-px",
+        "disabled:opacity-40 disabled:pointer-events-none cursor-pointer [&_svg]:size-[18px] [&_svg]:shrink-0",
         VARIANTS[variant],
         className,
       )}
@@ -30,7 +30,7 @@ export function Btn({ variant = "default", className, ...p }: ButtonHTMLAttribut
   );
 }
 
-/** Přepínač s popiskem (zapnuto = modré oko: aplikace to hlídá). */
+/** Přepínač s popiskem (gg-toggle): zapnuto = modré oko, aplikace to bude hlídat. Bez rámečku – patří do řádku skupiny. */
 export function Switch({ checked, onChange, label, hint, disabled, title }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; hint?: ReactNode; disabled?: boolean; title?: string }) {
   return (
     <button
@@ -40,34 +40,32 @@ export function Switch({ checked, onChange, label, hint, disabled, title }: { ch
       disabled={disabled}
       title={title}
       onClick={() => onChange(!checked)}
-      className={cx(
-        "flex items-center justify-between gap-3 rounded-[10px] border border-c-line bg-c-raised px-3 py-2 text-left transition-colors duration-150 cursor-pointer hover:bg-c-raised-hover",
-        "disabled:opacity-40 disabled:cursor-not-allowed",
-      )}
+      className="flex w-full items-center justify-between gap-3 text-left cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
     >
-      <span className="flex flex-col min-w-0">
-        <span className="text-[13.5px] leading-tight">{label}</span>
-        {hint ? <span className="text-[12px] text-c-muted leading-tight">{hint}</span> : null}
+      <span className="flex min-w-0 flex-col">
+        <span className="text-[14px] leading-snug">{label}</span>
+        {hint ? <span className="text-[12px] leading-snug text-c-muted">{hint}</span> : null}
       </span>
-      <span className={cx("relative h-5 w-9 shrink-0 rounded-full border transition-colors duration-150", checked ? "border-c-accent bg-c-accent" : "border-c-hover bg-transparent")}>
-        <span className={cx("absolute top-[1px] size-4 rounded-full transition-[left] duration-150 ease-out", checked ? "left-[17px] bg-c-accent-ink" : "left-[1px] bg-c-hover")} />
+      <span className={cx("relative h-6 w-10 shrink-0 rounded-full border-2 transition-colors duration-[180ms] ease-out", checked ? "border-c-accent bg-c-accent" : "border-c-hover bg-transparent")}>
+        <span className={cx("absolute top-[3px] left-[3px] size-3.5 rounded-full transition-[transform,background-color] duration-[180ms] ease-out", checked ? "translate-x-4 bg-c-accent-ink" : "bg-c-hover")} />
       </span>
     </button>
   );
 }
 
-export function Field({ label, children, className }: { label: ReactNode; children: ReactNode; className?: string }) {
+export function Field({ label, hint, error, children, className }: { label: ReactNode; hint?: ReactNode; error?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <label className={cx("flex flex-col gap-1.5 min-w-0", className)}>
-      <span className="text-[12px] text-c-muted">{label}</span>
+    <label className={cx("flex flex-col min-w-0", className)}>
+      <span className="mb-1.5 text-[14px] font-semibold">{label}</span>
       {children}
+      {error ? <span className="mt-1.5 text-[12px] text-c-bad">{error}</span> : hint ? <span className="mt-1.5 text-[12px] text-c-muted">{hint}</span> : null}
     </label>
   );
 }
 
 export function Segmented<T extends string | number>({ value, options, onChange, disabled, label }: { value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; disabled?: boolean; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cx("inline-flex rounded-[10px] border border-c-hover bg-c-raised p-0.5", disabled && "opacity-40 pointer-events-none")}>
+    <div role="radiogroup" aria-label={label} className={cx("inline-flex h-9 items-stretch rounded-[10px] border border-c-hover bg-c-raised p-0.5", disabled && "opacity-40 pointer-events-none")}>
       {options.map((o) => (
         <button
           key={String(o.value)}
@@ -76,7 +74,7 @@ export function Segmented<T extends string | number>({ value, options, onChange,
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
           className={cx(
-            "rounded-[8px] px-3 py-[5px] text-[13.5px] transition-colors duration-150 cursor-pointer whitespace-nowrap",
+            "rounded-[8px] px-3 text-[14px] transition-colors duration-150 cursor-pointer whitespace-nowrap",
             o.value === value ? "bg-c-on text-c-ok font-semibold" : "text-c-muted hover:text-c-text",
           )}
         >
@@ -87,15 +85,43 @@ export function Segmented<T extends string | number>({ value, options, onChange,
   );
 }
 
-export function Section({ title, children, actions }: { title: ReactNode; children: ReactNode; actions?: ReactNode }) {
+/** Skupina (gg-group): plocha s nadpisem, každý přímý potomek je řádek s oddělovačem. `flush` = potomci si odsazení řeší sami. */
+export function Section({ title, children, actions, flush }: { title: ReactNode; children: ReactNode; actions?: ReactNode; flush?: boolean }) {
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="m-0 text-[13px] font-semibold text-c-muted">{title}</h2>
+    <section className="overflow-hidden rounded-[14px] border border-c-line bg-c-panel">
+      <div className="flex items-center justify-between gap-2 px-4 pt-3">
+        <h3 className="m-0 text-[15px] font-semibold">{title}</h3>
         {actions}
       </div>
-      {children}
+      <div className={cx("flex flex-col [&>*+*]:border-t [&>*+*]:border-c-line", !flush && "[&>*]:px-4 [&>*]:py-3")}>{children}</div>
     </section>
+  );
+}
+
+/** Pruh (gg-banner): watch = informace, you = čeká na tebe, alarm = chyba. */
+export function Banner({ tone, icon, title, children, action }: { tone: "watch" | "you" | "alarm"; icon?: ReactNode; title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+  const box = { watch: "bg-c-on border-transparent", you: "bg-c-act-soft border-transparent", alarm: "bg-c-panel border-c-alarm" }[tone];
+  const head = { watch: "text-c-ok", you: "text-c-warn", alarm: "text-c-bad" }[tone];
+  return (
+    <div role="status" className={cx("flex items-start gap-3 rounded-[14px] border px-4 py-3 text-[14px]", box)}>
+      {icon ? <span className={cx("mt-0.5 shrink-0 [&_svg]:size-5", head)}>{icon}</span> : null}
+      <div className="min-w-0 flex-1">
+        <b className={cx("block font-semibold", head)}>{title}</b>
+        {children}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/** Titulek obrazovky (styl `title`: Nunito 800). */
+export function Title({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <h1 className="m-0 font-[family-name:var(--font-display)] text-[22px] font-extrabold leading-tight">{children}</h1>
+      <span className="flex-1" />
+      {actions}
+    </div>
   );
 }
 
@@ -133,9 +159,9 @@ export function Eyes({ state, label, title }: { state: EyesState; label: ReactNo
 /** Prázdný nebo chybový stav s maskotem Gugu: věta Nunito, vysvětlení a nejvýš jedna akce. */
 export function Empty({ mascot, title, children, action }: { mascot: string; title: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
-      <img src={mascot} alt="" width={64} height={64} className="size-16" draggable={false} />
-      <h3 className="m-0 mt-1 font-[family-name:var(--font-display)] text-[22px] font-black leading-tight">{title}</h3>
+    <div className="flex flex-col items-center gap-2 px-6 py-6 text-center">
+      <img src={mascot} alt="" width={96} height={96} className="size-24" draggable={false} />
+      <h2 className="m-0 mt-2 font-[family-name:var(--font-display)] text-[26px] font-black leading-[1.1] tracking-[-0.01em]">{title}</h2>
       {children ? <p className="m-0 max-w-[36ch] text-[13px] text-c-muted">{children}</p> : null}
       {action}
     </div>
@@ -143,5 +169,5 @@ export function Empty({ mascot, title, children, action }: { mascot: string; tit
 }
 
 export function Kbd({ children }: { children: ReactNode }) {
-  return <kbd className="rounded-[4px] border border-current px-1.5 py-0.5 font-[Cascadia_Mono,Consolas,monospace] text-[11.5px] leading-none opacity-70">{children}</kbd>;
+  return <kbd className="rounded-[6px] border border-c-hover px-1.5 py-0.5 font-[Cascadia_Mono,Consolas,monospace] text-[12px] leading-none text-c-muted">{children}</kbd>;
 }

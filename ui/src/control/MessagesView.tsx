@@ -48,7 +48,7 @@ export function MessagesView() {
   };
 
   return (
-    <div className="flex flex-col gap-5 p-4">
+    <div className="flex flex-col gap-4 pb-2">
       <Section title="Operativní zpráva">
         <Field label="Hlášení">
           <select
@@ -66,7 +66,7 @@ export function MessagesView() {
           </select>
         </Field>
         {kind.reason ? (
-          <Field label="Důvod (Parameters.json)">
+          <Field label="Důvod" hint="Z Parameters.json. Nahoře jsou důvody s nahrávkou.">
             <select
               value={reason}
               onChange={(e) => {
@@ -105,7 +105,7 @@ export function MessagesView() {
           disabled={!canAnnounce}
           onChange={setAnnounce}
           label="Zahlásit (zvuk z RawBank)"
-          hint={canAnnounce ? "ve všech jazycích vlaku, jako VAVIS" : kind.reason ? "vyber důvod s nahrávkou" : undefined}
+          hint={canAnnounce ? "Ve všech jazycích vlaku, jako VAVIS." : kind.reason ? "Nejdřív vyber důvod s nahrávkou." : undefined}
         />
         <div className="grid grid-cols-2 gap-2">
           <Btn disabled={!s.route} onClick={send}>
@@ -127,7 +127,7 @@ export function MessagesView() {
             ) : null}
           </div>
         ) : !s.route ? (
-          <p className="m-0 text-[13px] text-c-muted">Zprávu lze vysílat po načtení vlaku.</p>
+          <p className="m-0 text-[13px] text-c-muted">Zprávu půjde vysílat, až načteš vlak.</p>
         ) : null}
         {s.announce.lastError && !s.announce.playing ? <p className="m-0 text-[12px] text-c-bad">Hlášení: {s.announce.lastError}</p> : null}
       </Section>

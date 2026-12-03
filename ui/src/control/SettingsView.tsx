@@ -7,7 +7,7 @@ import { useVavis } from "@/lib/vavis/store";
 import { audioDevices, getSettings, networkInfo, pickVavisDir, saveSettings, shortcutErrors, type Settings } from "@/lib/vavis/actions";
 import { DEFAULT_SHORTCUTS } from "@/lib/vavis/shortcuts";
 import { ShortcutsSection } from "./ShortcutsSection";
-import { Btn, Field, Section, Switch } from "./ui";
+import { Btn, Field, Section, Switch, cx } from "./ui";
 import guguWordmark from "@/assets/gugu/gugu-wordmark-dark.svg";
 
 export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
@@ -36,7 +36,7 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
       .catch(() => undefined);
   }, []);
 
-  if (!form || !saved) return <p className="m-0 p-4 text-[13px] text-c-muted">Načítám…</p>;
+  if (!form || !saved) return <p className="m-0 text-[13px] text-c-muted">Načítám…</p>;
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setForm({ ...form, [k]: v });
   const dirty = JSON.stringify(form) !== JSON.stringify(saved);
   const needsRestart = form.port !== saved.port || form.audioDevice !== saved.audioDevice;
@@ -55,35 +55,40 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
   };
 
   return (
-    <div className="flex flex-col gap-6 p-4">
+    <div className="flex flex-col gap-4 pb-2">
       <Section title="Data VAVIS">
-        <div className="flex gap-2">
-          <input readOnly className="flex-1" value={form.vavisDir ?? vavisDir ?? ""} placeholder="Nenalezeno – vyber složku VAVIS" aria-label="Složka VAVIS" />
-          <Btn
-            onClick={async () => {
-              const p = await pickVavisDir();
-              if (p) set("vavisDir", p);
-            }}
-          >
-            <FolderOpen /> Vybrat…
-          </Btn>
-        </div>
-        <p className="m-0 text-[12px] text-c-muted">
-          {s.dataLoaded && s.dataStats
-            ? `Načteno ${s.dataStats.trains.toLocaleString("cs-CZ")} vlaků a ${s.dataStats.stations.toLocaleString("cs-CZ")} stanic. Soubory VAVIS se jen čtou.`
-            : "Data nejsou načtená. Složka musí obsahovat Data\\TimeTable.xml."}
-        </p>
+        <Field
+          label="Složka VAVIS"
+          hint={
+            s.dataLoaded && s.dataStats
+              ? `Načteno ${s.dataStats.trains.toLocaleString("cs-CZ")} vlaků a ${s.dataStats.stations.toLocaleString("cs-CZ")} stanic. Soubory VAVIS se jen čtou.`
+              : "Data nejsou načtená. Složka musí obsahovat Data\\TimeTable.xml."
+          }
+        >
+          <span className="flex gap-2">
+            <input readOnly className="flex-1" value={form.vavisDir ?? vavisDir ?? ""} placeholder="Nenalezeno – vyber složku VAVIS" aria-label="Složka VAVIS" />
+            <Btn
+              onClick={async (e) => {
+                e.preventDefault();
+                const p = await pickVavisDir();
+                if (p) set("vavisDir", p);
+              }}
+            >
+              <FolderOpen /> Vybrat…
+            </Btn>
+          </span>
+        </Field>
       </Section>
 
       <Section title="VAVIS.exe a GPS">
-        <Field label="WebSocket VAVIS.exe">
+        <Field label="WebSocket VAVIS.exe" hint="Adresa, na které VAVIS.exe posílá jízdu.">
           <input value={form.wsUrl} onChange={(e) => set("wsUrl", e.target.value)} spellCheck={false} />
         </Field>
-        <Switch checked={form.gpsPredict} onChange={(v) => set("gpsPredict", v)} label="Předvídat odjezd a příjezd podle GPS" hint="když VAVIS.exe při hlášení na chvíli vypadne" />
+        <Switch checked={form.gpsPredict} onChange={(v) => set("gpsPredict", v)} label="Předvídat odjezd a příjezd podle GPS" hint="Když VAVIS.exe při hlášení na chvíli vypadne." />
       </Section>
 
       <Section title="Server a zvuk">
-        <Field label="Port (pro OBS a zařízení)">
+        <Field label="Port pro OBS a zařízení" hint="Změna se projeví po restartu aplikace.">
           <input className="w-28 tnum" type="number" min={1024} max={65000} value={form.port} onChange={(e) => set("port", Number(e.target.value) || 8080)} />
         </Field>
         <Field label="Zvukový výstup hlášení">
@@ -101,26 +106,27 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
           checked={form.randomRequest.enabled}
           onChange={(v) => set("randomRequest", { ...form.randomRequest, enabled: v })}
           label="Cestující občas zmáčkne znamení"
-          hint="u zastávky na znamení se během jízdy rozsvítí signalizace a zazní „zastavíme“"
+          hint="U zastávky na znamení se během jízdy rozsvítí signalizace a zazní „zastavíme“."
         />
-        <Field label="Jak často">
-          <div className="flex flex-wrap items-center gap-2 text-[13px]">
-            <span>1 ku</span>
-            <input
-              className="w-20 tnum"
-              type="number"
-              min={1}
-              max={100}
-              disabled={!form.randomRequest.enabled}
-              value={form.randomRequest.oneIn}
-              onChange={(e) => set("randomRequest", { ...form.randomRequest, oneIn: Math.min(100, Math.max(1, Math.round(Number(e.target.value) || 1))) })}
-              aria-label="Náhodný cestující: 1 ku N"
-            />
-            <span className="text-c-muted">
-              {form.randomRequest.oneIn <= 1 ? "– zmáčkne na každé zastávce na znamení" : `– v průměru na každé ${form.randomRequest.oneIn}. zastávce na znamení`}
-            </span>
-          </div>
-        </Field>
+        <div className={cx("flex items-center gap-3", !form.randomRequest.enabled && "opacity-40")}>
+          <span className="min-w-0 flex-1">
+            Jak často
+            <small className="block text-[12px] text-c-muted">
+              {form.randomRequest.oneIn <= 1 ? "Zmáčkne na každé zastávce na znamení." : `V průměru na každé ${form.randomRequest.oneIn}. zastávce na znamení.`}
+            </small>
+          </span>
+          <span className="text-c-muted">1 ku</span>
+          <input
+            className="w-20 tnum"
+            type="number"
+            min={1}
+            max={100}
+            disabled={!form.randomRequest.enabled}
+            value={form.randomRequest.oneIn}
+            onChange={(e) => set("randomRequest", { ...form.randomRequest, oneIn: Math.min(100, Math.max(1, Math.round(Number(e.target.value) || 1))) })}
+            aria-label="Náhodný cestující: 1 ku N"
+          />
+        </div>
       </Section>
 
       <ShortcutsSection
@@ -130,16 +136,8 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
         onRequestKeyMode={(v) => set("requestKeyMode", v)}
       />
 
-      <Section title="Průvodce">
-        <div>
-          <Btn onClick={onOpenWizard}>
-            <Wand2 /> Spustit průvodce nastavením znovu
-          </Btn>
-        </div>
-      </Section>
-
       <Section title="Aktualizace">
-        <Switch checked={form.checkUpdates} onChange={(v) => set("checkUpdates", v)} label="Při spuštění hledat novou verzi na GitHubu" hint="jen upozorní – instaluje se až po kliknutí" />
+        <Switch checked={form.checkUpdates} onChange={(v) => set("checkUpdates", v)} label="Při spuštění hledat novou verzi na GitHubu" hint="Jen upozorní – instaluje se až po kliknutí." />
         <div className="flex flex-wrap items-center gap-3 text-[13px]">
           <Btn
             disabled={upd.kind === "checking" || upd.kind === "installing"}
@@ -152,20 +150,29 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
           </Btn>
           <UpdateStatus state={upd} onInstall={() => upd.kind === "available" && void installUpdate(upd.update, setUpd)} />
         </div>
-        {version ? <p className="m-0 text-[12px] text-c-muted">Nainstalovaná verze {version}</p> : null}
       </Section>
 
-      <div className="flex items-center gap-3">
+      <Section title="O aplikaci">
+        <div className="flex items-center gap-3">
+          <span className="min-w-0 flex-1">
+            VAVIS Web Extension
+            <small className="block text-[12px] text-c-muted tnum">{version ? `Verze ${version}` : "Verze –"}</small>
+          </span>
+          <img src={guguWordmark} alt="gugu. studios" className="h-7 w-auto" draggable={false} />
+        </div>
+        <div>
+          <Btn onClick={onOpenWizard}>
+            <Wand2 /> Spustit průvodce nastavením znovu
+          </Btn>
+        </div>
+      </Section>
+
+      <div className="sticky bottom-0 -mx-px flex items-center gap-3 border-t border-c-line bg-c-bg py-3">
         <Btn disabled={!dirty} onClick={() => void save()}>
           <Save /> Uložit
         </Btn>
-        {msg ? <span className={`text-[13px] ${msg.ok ? "text-c-ok" : "text-c-bad"}`}>{msg.text}</span> : null}
+        {msg ? <span className={cx("text-[13px]", msg.ok ? "text-c-ok" : "text-c-bad")}>{msg.text}</span> : dirty ? <span className="text-[13px] text-c-warn">Máš neuložené změny.</span> : null}
       </div>
-
-      <footer className="flex items-center gap-3 border-t border-c-line pt-4 text-[12px] text-c-muted">
-        <img src={guguWordmark} alt="gugu. studios" className="h-6 w-auto" draggable={false} />
-        <span>VAVIS Web Extension{version ? ` ${version}` : ""}</span>
-      </footer>
     </div>
   );
 }

@@ -4,16 +4,22 @@ Okno aplikace používá rozhraní **Gugu Studios „Dvě oči“**, motiv Noc. 
 tady jsou jen jejich převod do aplikace a výjimky VAVIS.
 **Informační panel (`src/display/`) má vlastní vzhled ČD VAVIS a nemění se.**
 
-## Rozložení
+## Rozložení (kostra Gugu „Okno aplikace“)
 
 Streamer v šeru u druhého monitoru, hra a OBS běží souběžně. Ovládá se rychle a často naslepo.
 
-- Vlevo úzká lišta (72 px) s pohledy: Jízda, Zprávy, Sdílení, RailDriver, Nastavení.
-- Uprostřed stavový řádek: vlak a zpoždění vlevo, vpravo **Oči** (souhrnný stav) a jednotlivá připojení.
-  Pod ním náhled 16:9 a ovládání jízdy.
-- Vpravo sloupec (380 px) s obsahem pohledu. U Jízdy je to výběr vlaku a trasa (klik na stanici = skok).
-- Dole dok F1–F5: Na znamení, Čekání na přípoj, WC mimo provoz, Operativní zpráva, Připnout obrazovku.
+- **Záhlaví 44 px:** ikona VAVIS 24 px, název aplikace, vpravo **Oči** se slovem (souhrnný stav).
+- **Navigace 200 px vlevo:** ikona 18 px + slovo (Jízda, Zprávy, Sdílení, RailDriver, dole Nastavení).
+  Aktivní položka má `c-panel`, obrys `c-line` a ikonu v `c-warn`. Úplně dole textový podpis „gugu• studios“.
+  V malém okně (`compact`) se sbalí na ikony (64 px).
+- **Střed:** vlak a zpoždění (Nunito 800) s tečkami jednotlivých připojení, pod tím náhled 16:9 a ovládání jízdy.
+- **Vpravo 400 px:** titulek pohledu (`Title`, Nunito 800 22 px) a pod ním **skupiny** (`Section` = gg-group):
+  plocha `c-panel`, rádius 14 px, nadpis 15 px a řádky oddělené čarou. Žádné karty v kartách.
+- **Dole dok F1–F5:** Na znamení, Čekání na přípoj, WC mimo provoz, Operativní zpráva, Připnout obrazovku.
   Klávesy jdou změnit v Nastavení, každá může být globální.
+
+Prvky podle ukázek komponent Gugu: tlačítko 36 px (`Btn`), pole 36 px s popiskem nahoře a nápovědou pod ním (`Field`),
+přepínač 40 × 24 bez rámečku v řádku (`Switch`), pruh (`Banner`), prázdný stav s maskotem 96 px (`Empty`), zkratka (`Kbd`).
 
 ## Barvy
 

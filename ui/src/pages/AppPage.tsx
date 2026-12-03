@@ -1,9 +1,10 @@
-// Okno aplikace – rozložení B: lišta pohledů vlevo, náhled uprostřed, obsah pohledu vpravo, dok s klávesami dole.
+// Okno aplikace podle kostry Gugu: záhlaví 44 px (ikona, název, Oči), navigace vlevo s podpisem, náhled uprostřed,
+// obsah pohledu vpravo (titulek + skupiny), dok s klávesami dole.
 import { useEffect, useState, type ReactNode } from "react";
 import { Gauge, MessageSquare, QrCode, Settings as SettingsIcon, TrainFront } from "lucide-react";
 import { VavisPanel } from "@/display/VavisPanel";
 import { connectVavis } from "@/lib/vavis/socket";
-import { StatusBar } from "@/control/StatusBar";
+import { HeaderEyes, StatusBar } from "@/control/StatusBar";
 import { RideControls } from "@/control/RideControls";
 import { RideView } from "@/control/RideView";
 import { MessagesView } from "@/control/MessagesView";
@@ -15,7 +16,7 @@ import { Splash } from "@/control/Splash";
 import { UpdateBanner } from "@/control/Updates";
 import { SetupWizard } from "@/control/SetupWizard";
 import { getSettings } from "@/lib/vavis/actions";
-import { cx } from "@/control/ui";
+import { Title, cx } from "@/control/ui";
 
 type View = "ride" | "messages" | "share" | "raildriver" | "settings";
 
@@ -31,16 +32,16 @@ function NavButton({ v, active, onClick }: { v: { id: View; label: string; icon:
     <button
       type="button"
       title={v.label}
-      aria-label={v.label}
       aria-current={active ? "page" : undefined}
       onClick={onClick}
       className={cx(
-        "flex w-14 flex-col items-center gap-1 rounded-[10px] py-2 text-[11px] transition-colors duration-150 cursor-pointer [&_svg]:size-5",
-        active ? "bg-c-raised text-c-warn" : "text-c-muted hover:text-c-text",
+        "flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[14px] transition-colors duration-[120ms] cursor-pointer [&_svg]:size-[18px] [&_svg]:shrink-0",
+        "compact:justify-center compact:px-0",
+        active ? "bg-c-panel text-c-text shadow-[inset_0_0_0_1px_var(--color-c-line)] [&_svg]:text-c-warn" : "text-c-muted hover:text-c-text",
       )}
     >
       {v.icon}
-      {v.label}
+      <span className="compact:sr-only">{v.label}</span>
     </button>
   );
 }
@@ -62,18 +63,30 @@ export function AppPage() {
 
   const settings = { id: "settings" as View, label: "Nastavení", icon: <SettingsIcon /> };
 
+  const current = [...VIEWS, settings].find((v) => v.id === view)!;
+
   return (
-    <div className="ctl grid h-full select-none grid-cols-[72px_minmax(0,1fr)] grid-rows-[1fr_auto] overflow-hidden">
-      <nav className="row-span-2 flex flex-col items-center gap-1.5 border-r border-c-line bg-c-panel py-3">
+    <div className="ctl grid h-full select-none grid-cols-[200px_minmax(0,1fr)] grid-rows-[44px_minmax(0,1fr)_auto] overflow-hidden compact:grid-cols-[64px_minmax(0,1fr)]">
+      <header className="col-span-2 flex min-w-0 items-center gap-2.5 border-b border-c-line pr-4 pl-3.5">
+        <img src="/favicon.svg" alt="" width={24} height={24} className="size-6 rounded-[7px]" draggable={false} />
+        <b className="truncate font-semibold">VAVIS Web Extension</b>
+        <span className="flex-1" />
+        <HeaderEyes />
+      </header>
+
+      <nav className="row-span-2 flex flex-col gap-0.5 border-r border-c-line px-2 py-3" aria-label="Pohledy">
         {VIEWS.map((v) => (
           <NavButton key={v.id} v={v} active={view === v.id} onClick={() => setView(v.id)} />
         ))}
         <span className="flex-1" />
         <NavButton v={settings} active={view === "settings"} onClick={() => setView("settings")} />
+        <span className="px-2.5 pt-2 pb-1 text-[12px] text-c-muted compact:hidden" aria-label="gugu studios">
+          gugu<i className="ml-px inline-block size-[5px] rounded-full bg-c-act align-baseline" /> studios
+        </span>
       </nav>
 
-      <main className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_380px] gap-4 p-4 compact:grid-cols-[minmax(0,1fr)_300px] compact:gap-3 compact:p-3">
-        <section className="flex min-h-0 min-w-0 flex-col gap-3 compact:gap-2">
+      <main className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_400px] gap-6 px-6 py-5 compact:grid-cols-[minmax(0,1fr)_320px] compact:gap-4 compact:px-4 compact:py-3">
+        <section className="flex min-h-0 min-w-0 flex-col gap-4 compact:gap-2">
           <UpdateBanner />
           <StatusBar />
           <div className="min-h-0 flex-1 flex items-start justify-center">
@@ -83,7 +96,8 @@ export function AppPage() {
           </div>
           <RideControls />
         </section>
-        <aside className="min-h-0 overflow-auto rounded-[14px] border border-c-line bg-c-panel">
+        <aside className="-mr-2 flex min-h-0 flex-col gap-4 overflow-auto pr-2">
+          <Title>{current.label}</Title>
           {view === "ride" && <RideView />}
           {view === "messages" && <MessagesView />}
           {view === "share" && <ShareView />}
@@ -92,7 +106,7 @@ export function AppPage() {
         </aside>
       </main>
 
-      <footer className="min-w-0 border-t border-c-line bg-c-panel px-4 pt-3 pb-4 compact:px-3 compact:pt-2 compact:pb-2">
+      <footer className="min-w-0 border-t border-c-line px-6 pt-3 pb-4 compact:px-3 compact:pt-2 compact:pb-2">
         <Dock onOpenMessages={() => setView("messages")} />
       </footer>
       {wizard && (

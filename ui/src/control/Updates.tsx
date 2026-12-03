@@ -87,7 +87,7 @@ export function UpdateBanner() {
 
   if (hidden || (state.kind !== "available" && state.kind !== "installing" && state.kind !== "error")) return null;
   return (
-    <div role="status" className="flex items-center gap-3 rounded-[14px] bg-c-on px-3 py-2 text-[13px]">
+    <div role="status" className="flex items-center gap-3 rounded-[14px] bg-c-on px-4 py-3 text-[14px]">
       <div className="flex-1">
         <UpdateStatus state={state} onInstall={() => state.kind === "available" && void installUpdate(state.update, setState)} />
       </div>

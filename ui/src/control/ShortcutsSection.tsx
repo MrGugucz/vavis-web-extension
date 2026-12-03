@@ -1,9 +1,9 @@
 // Nastavení → Zkratky: vlastní klávesy doku, globální zkratky a chování tlačítka „Na znamení“.
 import { useEffect, useState } from "react";
-import { Keyboard, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { RequestKeyMode, ShortcutAction, Shortcuts } from "@/lib/vavis/actions";
 import { SHORTCUT_ACTIONS, eventToKey, formatKey } from "@/lib/vavis/shortcuts";
-import { Btn, Field, Section, Segmented, cx } from "./ui";
+import { Btn, Field, Kbd, Section, Segmented, cx } from "./ui";
 
 export function ShortcutsSection({
   shortcuts,
@@ -42,7 +42,7 @@ export function ShortcutsSection({
 
   return (
     <Section title="Zkratky">
-      <Field label="Tlačítko Na znamení – další stisk">
+      <Field label="Na znamení – další stisk" hint="První stisk vždy zapne signalizaci a pustí „Příští stanice …, zastavíme“.">
         <Segmented<RequestKeyMode>
           label="Chování tlačítka Na znamení"
           value={requestKeyMode}
@@ -53,38 +53,30 @@ export function ShortcutsSection({
           ]}
         />
       </Field>
-      <p className="m-0 text-[12px] text-c-muted">První stisk vždy zapne signalizaci a pustí „Příští stanice …, zastavíme“.</p>
-
-      <div className="flex flex-col gap-1.5">
-        {SHORTCUT_ACTIONS.map(({ id, label }) => {
-          const sc = shortcuts[id];
-          const dup = sc.key ? (used.get(sc.key) ?? 0) > 1 : false;
-          return (
-            <div key={id} className="flex flex-col gap-1.5 rounded-[10px] border border-c-line bg-c-raised px-3 py-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-[13.5px] font-semibold">{label}</span>
-                <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[12.5px] text-c-muted" title="Funguje i když je aktivní hra nebo jiný program">
-                  <input type="checkbox" checked={sc.global} onChange={(e) => onShortcuts({ ...shortcuts, [id]: { ...sc, global: e.target.checked } })} />
-                  globální
-                </label>
-              </div>
-              <div className="flex gap-1.5">
-                <Btn
-                  className={cx("flex-1 justify-center font-[Cascadia_Mono,Consolas,monospace]", recording === id && "border-c-act text-c-warn", dup && "text-c-bad")}
-                  onClick={() => setRecording(recording === id ? null : id)}
-                  title="Klikni a stiskni novou klávesu (Esc = zrušit)"
-                >
-                  <Keyboard /> {recording === id ? "stiskni klávesu…" : formatKey(sc.key)}
-                </Btn>
-                <Btn variant="ghost" disabled={!sc.key} title="Bez zkratky" aria-label={`${label}: bez zkratky`} onClick={() => onShortcuts({ ...shortcuts, [id]: { ...sc, key: null } })}>
-                  <X />
-                </Btn>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {[...used.values()].some((n) => n > 1) ? <p className="m-0 text-[12px] text-c-bad">Stejná klávesa je u více akcí – použije se jen u první.</p> : null}
+      {SHORTCUT_ACTIONS.map(({ id, label }) => {
+        const sc = shortcuts[id];
+        const dup = sc.key ? (used.get(sc.key) ?? 0) > 1 : false;
+        const rec = recording === id;
+        return (
+          <div key={id} className="flex items-center gap-2">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate">{label}</span>
+              <label className="mt-0.5 flex w-fit cursor-pointer items-center gap-1.5 text-[12px] text-c-muted" title="Funguje i když je aktivní hra nebo jiný program">
+                <input type="checkbox" className="accent-[#22c3e6]" checked={sc.global} onChange={(e) => onShortcuts({ ...shortcuts, [id]: { ...sc, global: e.target.checked } })} />
+                globální
+              </label>
+            </span>
+            {rec ? <span className="text-[12px] text-c-warn">stiskni klávesu…</span> : <span className={cx(dup && "[&_kbd]:border-c-alarm [&_kbd]:text-c-bad")}><Kbd>{formatKey(sc.key)}</Kbd></span>}
+            <Btn className={cx(rec && "border-c-act")} onClick={() => setRecording(rec ? null : id)} title="Klikni a stiskni novou klávesu (Esc = zrušit)">
+              {rec ? "Zrušit" : "Změnit"}
+            </Btn>
+            <Btn variant="ghost" className="px-2" disabled={!sc.key} title="Bez zkratky" aria-label={`${label}: bez zkratky`} onClick={() => onShortcuts({ ...shortcuts, [id]: { ...sc, key: null } })}>
+              <X />
+            </Btn>
+          </div>
+        );
+      })}
+      {[...used.values()].some((n) => n > 1) ? <p className="m-0 text-[12px] text-c-bad">Stejná klávesa je u více akcí – použije se jen u první. Změň jednu z nich.</p> : null}
       <p className="m-0 text-[12px] text-c-muted">
         Globální zkratky (● v doku) fungují i ve hře, ale Windows je hře nepředá – vyber klávesy, které ve hře ani ve VAVIS.exe nepoužíváš
         {anyGlobal ? " (třeba s Ctrl nebo Alt)" : ""}.

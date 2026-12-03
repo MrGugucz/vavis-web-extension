@@ -95,7 +95,7 @@ export function RideControls() {
         </form>
       </div>
 
-      <div className="grid grid-cols-4 gap-2 compact:hidden">
+      <div className="grid grid-cols-4 items-center gap-x-6 gap-y-2 compact:hidden">
         {sim ? (
           <>
             <Segmented
@@ -118,7 +118,7 @@ export function RideControls() {
                   step={5}
                   value={s.manualSpeed}
                   onChange={(e) => sendAction({ type: "setManualSpeed", value: Number(e.target.value) })}
-                  className="flex-1 !p-0 !border-0 accent-[#009fda]"
+                  className="flex-1 !p-0 !border-0 accent-[#22c3e6]"
                   aria-label="Rychlost (ruční řízení)"
                 />
                 <span className="w-16 text-right tnum">{Math.round(s.manualSpeed)} km/h</span>

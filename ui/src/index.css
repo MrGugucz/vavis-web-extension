@@ -72,15 +72,21 @@ body,
 .ctl ::-webkit-scrollbar { width: 10px; height: 10px; }
 .ctl ::-webkit-scrollbar-thumb { background: var(--color-c-line); border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
 .ctl ::-webkit-scrollbar-track { background: transparent; }
+/* pole (gg-field): výška 36 px, obrys line-strong */
 .ctl input, .ctl select, .ctl textarea {
   background: var(--color-c-raised);
   border: 1px solid var(--color-c-hover);
   border-radius: 10px;
-  padding: 7px 10px;
+  height: 36px;
+  padding: 0 12px;
   color: inherit;
   font: inherit;
   min-width: 0;
 }
+.ctl textarea { height: auto; padding: 8px 12px; }
+.ctl input[type="checkbox"], .ctl input[type="range"] { height: auto; padding: 0; }
+.ctl input::placeholder, .ctl textarea::placeholder { color: var(--color-c-muted); }
+.ctl input[aria-invalid="true"] { border-color: var(--color-c-alarm); }
 .ctl input:disabled, .ctl select:disabled { opacity: .45; }
 .tnum { font-variant-numeric: tabular-nums; }
 
