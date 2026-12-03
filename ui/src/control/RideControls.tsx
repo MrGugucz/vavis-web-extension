@@ -1,4 +1,4 @@
-// Ovládání jízdy: přepínač zdroje (v titulku), lišta pod náhledem a skupina „Ovládání“ vpravo.
+// Ovládání jízdy: přepínač zdroje (v titulku), lišta pod náhledem (s VAVIS.exe i hodiny) a skupina „Ovládání“ vpravo.
 import { useState } from "react";
 import { Pause, Play, RotateCcw, SkipForward, Flag, ArrowRight } from "lucide-react";
 import { useVavis } from "@/lib/vavis/store";
@@ -34,7 +34,7 @@ export function RideToolbar() {
 
   if (!sim)
     return (
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Btn
           disabled={feedFresh || (s.phase !== "atOrigin" && s.phase !== "atStation")}
           title="Ručně jen bez GPS, když VAVIS.exe mlčí"
@@ -42,6 +42,8 @@ export function RideToolbar() {
         >
           <ArrowRight /> Odjezd ze stanice
         </Btn>
+        <span className="flex-1" />
+        <ClockControl />
       </div>
     );
 
@@ -107,9 +109,7 @@ export function RideOptions() {
             ]}
           />
         </div>
-      ) : (
-        <ClockControl />
-      )}
+      ) : null}
       {sim && s.mode === "manual" ? (
         <label className="flex items-center gap-3">
           <span className="shrink-0">Rychlost</span>
