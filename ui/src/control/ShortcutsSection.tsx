@@ -60,22 +60,26 @@ export function ShortcutsSection({
           const sc = shortcuts[id];
           const dup = sc.key ? (used.get(sc.key) ?? 0) > 1 : false;
           return (
-            <div key={id} className="flex items-center gap-2 rounded-[7px] border border-c-line bg-c-raised px-3 py-1.5">
-              <span className="w-44 shrink-0 text-[13.5px]">{label}</span>
-              <Btn
-                className={cx("min-w-40 justify-center font-[Cascadia_Mono,Consolas,monospace]", recording === id && "border-c-accent text-c-accent", dup && "text-c-bad")}
-                onClick={() => setRecording(recording === id ? null : id)}
-                title="Klikni a stiskni novou klávesu (Esc = zrušit)"
-              >
-                <Keyboard /> {recording === id ? "stiskni klávesu…" : formatKey(sc.key)}
-              </Btn>
-              <Btn variant="ghost" disabled={!sc.key} title="Bez zkratky" aria-label={`${label}: bez zkratky`} onClick={() => onShortcuts({ ...shortcuts, [id]: { ...sc, key: null } })}>
-                <X />
-              </Btn>
-              <label className="ml-auto flex cursor-pointer items-center gap-2 text-[13px]" title="Funguje i když je aktivní hra nebo jiný program">
-                <input type="checkbox" checked={sc.global} onChange={(e) => onShortcuts({ ...shortcuts, [id]: { ...sc, global: e.target.checked } })} />
-                globální
-              </label>
+            <div key={id} className="flex flex-col gap-1.5 rounded-[7px] border border-c-line bg-c-raised px-3 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-[13.5px] font-semibold">{label}</span>
+                <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[12.5px] text-c-muted" title="Funguje i když je aktivní hra nebo jiný program">
+                  <input type="checkbox" checked={sc.global} onChange={(e) => onShortcuts({ ...shortcuts, [id]: { ...sc, global: e.target.checked } })} />
+                  globální
+                </label>
+              </div>
+              <div className="flex gap-1.5">
+                <Btn
+                  className={cx("flex-1 justify-center font-[Cascadia_Mono,Consolas,monospace]", recording === id && "border-c-accent text-c-accent", dup && "text-c-bad")}
+                  onClick={() => setRecording(recording === id ? null : id)}
+                  title="Klikni a stiskni novou klávesu (Esc = zrušit)"
+                >
+                  <Keyboard /> {recording === id ? "stiskni klávesu…" : formatKey(sc.key)}
+                </Btn>
+                <Btn variant="ghost" disabled={!sc.key} title="Bez zkratky" aria-label={`${label}: bez zkratky`} onClick={() => onShortcuts({ ...shortcuts, [id]: { ...sc, key: null } })}>
+                  <X />
+                </Btn>
+              </div>
             </div>
           );
         })}
