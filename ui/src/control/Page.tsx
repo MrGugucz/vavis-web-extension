@@ -1,0 +1,55 @@
+// Stránka podle kostry Gugu: titulek s vedlejšími akcemi, pod ním pruhy, pak obsah.
+import type { ReactNode } from "react";
+import { VavisPanel } from "@/display/VavisPanel";
+import { UpdateBanner } from "./Updates";
+import { Title, cx } from "./ui";
+
+export function Page({
+  title,
+  actions,
+  children,
+  scroll = true,
+}: {
+  title: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+  scroll?: boolean;
+}) {
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 compact:gap-3">
+      <Title actions={actions}>{title}</Title>
+      <UpdateBanner />
+      <div
+        className={cx(
+          "min-h-0 min-w-0 flex-1",
+          scroll ? "-mr-3 overflow-auto pr-3" : "flex flex-col",
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Skupiny ve dvou sloupcích (na úzkém okně v jednom). */
+export function Columns({ children }: { children: ReactNode }) {
+  return (
+    <div className="columns-1 gap-4 pb-2 min-[1100px]:columns-2 [&>*]:mb-4 [&>*]:break-inside-avoid">
+      {children}
+    </div>
+  );
+}
+
+/** Živý náhled panelu ČD 16:9. */
+export function PanelPreview({ className }: { className?: string }) {
+  return (
+    <div
+      className={cx(
+        "aspect-video max-w-full overflow-hidden rounded-[14px] border border-c-line bg-black",
+        className,
+      )}
+    >
+      <VavisPanel fit="contain" />
+    </div>
+  );
+}

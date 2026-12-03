@@ -12,9 +12,12 @@ Streamer v šeru u druhého monitoru, hra a OBS běží souběžně. Ovládá se
 - **Navigace 200 px vlevo:** ikona 18 px + slovo (Jízda, Zprávy, Sdílení, RailDriver, dole Nastavení).
   Aktivní položka má `c-panel`, obrys `c-line` a ikonu v `c-warn`. Úplně dole textový podpis „gugu• studios“.
   V malém okně (`compact`) se sbalí na ikony (64 px).
-- **Střed:** vlak a zpoždění (Nunito 800) s tečkami jednotlivých připojení, pod tím náhled 16:9 a ovládání jízdy.
-- **Vpravo 400 px:** titulek pohledu (`Title`, Nunito 800 22 px) a pod ním **skupiny** (`Section` = gg-group):
-  plocha `c-panel`, rádius 14 px, nadpis 15 px a řádky oddělené čarou. Žádné karty v kartách.
+- **Obsah = stránka** (`Page` v `control/Page.tsx`): titulek Nunito 800 22 px, vpravo vedlejší akce (Nastavení: „Uložit“),
+  pod ním pruh aktualizace a obsah stránky. Skupiny (`Section` = gg-group) jsou plocha `c-panel`, rádius 14 px,
+  nadpis 15 px a řádky oddělené čarou. Žádné karty v kartách.
+  - **Jízda:** vlak a zpoždění s tečkami připojení, náhled 16:9, ovládání jízdy; vpravo skupiny Vlak a Trasa.
+  - **Zprávy:** formulář operativní zprávy a vedle živý náhled panelu.
+  - **Sdílení, RailDriver, Nastavení:** skupiny ve dvou sloupcích (`Columns`), v úzkém okně v jednom.
 - **Dole dok F1–F5:** Na znamení, Čekání na přípoj, WC mimo provoz, Operativní zpráva, Připnout obrazovku.
   Klávesy jdou změnit v Nastavení, každá může být globální.
 
