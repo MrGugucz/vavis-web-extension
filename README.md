@@ -12,7 +12,7 @@ rychlost a polohu GPS. Do souborů VAVIS nic nezapisuje.
 
 ## Instalace
 
-1. Spusť `VAVIS Web Extension_0.1.0_x64-setup.exe` a projdi průvodce.
+1. Stáhni nejnovější instalátor `VAVIS.Web.Extension_…_x64-setup.exe` z [Releases](https://github.com/MrGugucz/vavis-web-extension/releases/latest), spusť ho a projdi průvodce.
    Instaluje se jen pro tvého uživatele, není potřeba Node.js ani nic dalšího.
 2. Při prvním spuštění aplikace najde složku `VAVIS` sama, pokud leží vedle ní.
    Jinak ji vyber v **Nastavení → Složka VAVIS**.
@@ -56,12 +56,9 @@ a aplikace se znovu spustí. Kontrolu jde vypnout v **Nastavení → Aktualizace
 
 Nastavení se ukládá do `%APPDATA%\VavisWebExtension\settings.json`.
 
-## Ověřeno
-
-Vyzkoušeno a funguje: panel, ovládání, OBS, mobil, hlášení „zastavíme“ i úvodní znělka.
-Automatické testy: `cargo test` (66 testů) a `npm run build`.
-
 ## Pro vývojáře
+
+Potřeba: Rust (MSVC), Node.js a WebView2.
 
 ```powershell
 npm install; npm --prefix ui install
@@ -72,9 +69,8 @@ cd src-tauri; cargo test
 
 ### Vydání nové verze
 
-1. Zvyš verzi v `src-tauri\tauri.conf.json`, `src-tauri\Cargo.toml` a `package.json`.
-2. Spusť `.\scripts\release.ps1 -Notes "Co je nového"` – sestaví podepsaný instalátor, vytvoří `latest.json`
-   a vydá vše na GitHubu.
+1. Zvýšit verzi v `src-tauri\tauri.conf.json`, `src-tauri\Cargo.toml` a `package.json`.
+2. Spustit `.\scripts\release.ps1 -Notes "Co je nového"` – sestaví podepsaný instalátor, vytvoří `latest.json`
+   a vydá je na GitHubu.
 
-Podpisový klíč je v `%USERPROFILE%\.tauri\vavis-updater.key` (mimo projekt, **nikdy ho nenahrávej na GitHub**).
-Zálohuj si ho – bez něj už nainstalované aplikace žádnou další aktualizaci nepřijmou.
+Aktualizace se podepisují soukromým klíčem updateru, který není součástí repozitáře.
