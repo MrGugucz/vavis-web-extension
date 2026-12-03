@@ -63,6 +63,7 @@ export interface Settings {
   audioDevice: string | null;
   lanIp: string | null;
   checkUpdates: boolean;
+  setupDone: boolean;
 }
 
 export const networkInfo = () => invoke<NetworkInfo>("network_info");

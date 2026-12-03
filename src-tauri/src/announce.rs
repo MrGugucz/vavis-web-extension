@@ -94,6 +94,21 @@ pub fn compose_zastavime(cfg: &VavisConfig, rawbank: &Path, sr70: &str, category
     Ok(files)
 }
 
+/// Zkušební hlášení pro průvodce: znělka + „příští stanice <první stanice z RawBank>, zastavíme“.
+pub fn compose_test_announcement(cfg: &VavisConfig, rawbank: &Path) -> Result<Vec<PathBuf>, AnnounceError> {
+    let veh = cfg.selected_vehicle().ok_or_else(|| AnnounceError::Config(format!("souprava {} nenalezena", cfg.selected_composition)))?;
+    let lang = veh.lang_folders.iter().find(|l| l.starts_with("CZ")).ok_or(AnnounceError::NoCzechFolder)?;
+    let r4 = rawbank.join(lang).join("R4");
+    let mut stations: Vec<String> = std::fs::read_dir(&r4)
+        .map_err(|_| AnnounceError::MissingFile(r4.clone()))?
+        .filter_map(|e| e.ok())
+        .filter_map(|e| e.file_name().to_str().and_then(|n| n.strip_suffix(".mp3")).map(String::from))
+        .collect();
+    stations.sort();
+    let sr70 = stations.first().ok_or_else(|| AnnounceError::MissingFile(r4.clone()))?;
+    compose_zastavime(cfg, rawbank, sr70, "Os")
+}
+
 /// Automaticky jen na hraně „nestisknuto → stisknuto“ a nejvýš jednou na stanici.
 pub fn should_auto_announce(prev_pressed: bool, now_pressed: bool, station_key: &str, already: &HashSet<String>) -> bool {
     !prev_pressed && now_pressed && !already.contains(station_key)

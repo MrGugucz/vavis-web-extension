@@ -145,3 +145,12 @@ fn old_settings_file_checks_updates_by_default() {
     assert_eq!(s.port, 8081);
     assert!(s.check_updates);
 }
+
+#[test]
+fn first_run_wizard_not_done_by_default() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path().join("settings.json");
+    std::fs::write(&p, r#"{"port": 8081}"#).unwrap();
+    assert!(!Settings::load_from(&p).setup_done);
+    assert!(!Settings::default().setup_done);
+}

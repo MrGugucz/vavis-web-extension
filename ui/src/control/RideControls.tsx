@@ -71,7 +71,7 @@ export function RideControls() {
         )}
         <span className="flex-1" />
         <form
-          className="flex items-center gap-2"
+          className="flex items-center gap-2 compact:hidden"
           onSubmit={(e) => {
             e.preventDefault();
             applyDelay();
@@ -93,7 +93,7 @@ export function RideControls() {
         </form>
       </div>
 
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-4 gap-2 compact:hidden">
         {sim ? (
           <>
             <Segmented

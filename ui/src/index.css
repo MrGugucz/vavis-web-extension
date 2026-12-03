@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Malé okno: zůstane náhled, režim, jízdní řád a dok; zbytek se schová. */
+@custom-variant compact (@media (max-width: 1179px), (max-height: 719px));
+
 /* Originální ČD písma ze VAVIS (stejně jako ve vavis2.3 přes next/font/local) */
 @font-face {
   font-family: "CD Fedra Pro";

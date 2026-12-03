@@ -18,6 +18,8 @@ pub struct Settings {
     pub lan_ip: Option<IpAddr>,
     /// Při spuštění zkontrolovat novou verzi na GitHubu (jen upozorní, nic neinstaluje samo).
     pub check_updates: bool,
+    /// Průvodce prvním spuštěním už proběhl.
+    pub setup_done: bool,
 }
 
 impl Default for Settings {
@@ -31,6 +33,7 @@ impl Default for Settings {
             audio_device: None,
             lan_ip: None,
             check_updates: true,
+            setup_done: false,
         }
     }
 }

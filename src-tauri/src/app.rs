@@ -21,6 +21,7 @@ pub struct AppState {
     pub feed: FeedHandle,
     pub raildriver: RailDriverHandle,
     pub vavis_dir: tokio::sync::watch::Sender<Option<PathBuf>>,
+    pub announcer: Arc<crate::announce::AnnouncerHandle>,
     pub port: Option<u16>,
     pub server_error: Option<String>,
 }
@@ -83,7 +84,7 @@ pub fn start() -> AppState {
     let feed = VavisFeed::spawn(settings.ws_url.clone(), traindata_path(&vavis), engine.clone());
     let raildriver = RailDriver::spawn(settings.dll_path.clone(), engine.clone());
     let (vavis_dir, dir_rx) = tokio::sync::watch::channel(vavis.clone());
-    spawn_announce_service(dir_rx, engine.clone(), settings.audio_device.clone());
+    let announcer = spawn_announce_service(dir_rx, engine.clone(), settings.audio_device.clone());
 
     // efekty jádra, které patří jinam (změna adresy feedu)
     let mut fx = engine.subscribe_effects();
@@ -112,7 +113,7 @@ pub fn start() -> AppState {
         Err(e) => (None, Some(format!("Žádný volný port od {}: {e}", settings.port))),
     };
 
-    AppState { engine, settings: Mutex::new(settings), data, feed, raildriver, vavis_dir, port, server_error }
+    AppState { engine, settings: Mutex::new(settings), data, feed, raildriver, vavis_dir, announcer, port, server_error }
 }
 
 // ---------- příkazy pro okno ----------
@@ -218,4 +219,14 @@ pub async fn pick_dll_path(app: tauri::AppHandle) -> Option<String> {
     let picked = app.dialog().file().set_title("Vyberte RailDriver64.dll").add_filter("RailDriver64.dll", &["dll"]).blocking_pick_file()?;
     let p = picked.into_path().ok()?;
     Some(p.display().to_string())
+}
+
+/// Zkušební hlášení z průvodce (na aktuálně používaném zvukovém výstupu).
+#[tauri::command]
+pub fn test_announcement(state: St) -> Result<(), String> {
+    let dir = state.vavis_dir.borrow().clone().ok_or("Složka VAVIS není nastavena")?;
+    let cfg = crate::announce::VavisConfig::load(&dir).map_err(|e| e.to_string())?;
+    let files = crate::announce::compose_test_announcement(&cfg, &dir.join("RawBank")).map_err(|e| e.to_string())?;
+    state.announcer.play(files);
+    Ok(())
 }

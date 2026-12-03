@@ -13,6 +13,8 @@ import { SettingsView } from "@/control/SettingsView";
 import { Dock } from "@/control/Dock";
 import { Splash } from "@/control/Splash";
 import { UpdateBanner } from "@/control/Updates";
+import { SetupWizard } from "@/control/SetupWizard";
+import { getSettings } from "@/lib/vavis/actions";
 import { cx } from "@/control/ui";
 
 type View = "ride" | "messages" | "share" | "raildriver" | "settings";
@@ -46,6 +48,16 @@ function NavButton({ v, active, onClick }: { v: { id: View; label: string; icon:
 export function AppPage() {
   const [view, setView] = useState<View>("ride");
   const [splash, setSplash] = useState(true);
+  const [wizard, setWizard] = useState(false);
+  const [wizardRuns, setWizardRuns] = useState(0); // po průvodci znovu načíst Nastavení
+
+  // po úvodní animaci: první spuštění → průvodce
+  useEffect(() => {
+    if (splash) return;
+    getSettings()
+      .then((s) => !s.setupDone && setWizard(true))
+      .catch(() => undefined);
+  }, [splash]);
   useEffect(() => connectVavis(), []);
 
   const settings = { id: "settings" as View, label: "Nastavení", icon: <SettingsIcon /> };
@@ -60,8 +72,8 @@ export function AppPage() {
         <NavButton v={settings} active={view === "settings"} onClick={() => setView("settings")} />
       </nav>
 
-      <main className="grid min-h-0 grid-cols-[1fr_380px] gap-4 p-4">
-        <section className="flex min-h-0 min-w-0 flex-col gap-3">
+      <main className="grid min-h-0 grid-cols-[1fr_380px] gap-4 p-4 compact:grid-cols-[1fr_300px] compact:gap-3 compact:p-3">
+        <section className="flex min-h-0 min-w-0 flex-col gap-3 compact:gap-2">
           <UpdateBanner />
           <StatusBar />
           <div className="min-h-0 flex-1 flex items-start justify-center">
@@ -76,13 +88,21 @@ export function AppPage() {
           {view === "messages" && <MessagesView />}
           {view === "share" && <ShareView />}
           {view === "raildriver" && <RailDriverView />}
-          {view === "settings" && <SettingsView />}
+          {view === "settings" && <SettingsView key={wizardRuns} onOpenWizard={() => setWizard(true)} />}
         </aside>
       </main>
 
-      <footer className="border-t border-c-line bg-c-panel px-4 pt-3 pb-4">
+      <footer className="border-t border-c-line bg-c-panel px-4 pt-3 pb-4 compact:px-3 compact:pt-2 compact:pb-2">
         <Dock onOpenMessages={() => setView("messages")} />
       </footer>
+      {wizard && (
+        <SetupWizard
+          onClose={() => {
+            setWizard(false);
+            setWizardRuns((n) => n + 1);
+          }}
+        />
+      )}
       {splash && <Splash onDone={() => setSplash(false)} />}
     </div>
   );

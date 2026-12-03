@@ -1,13 +1,13 @@
 // Pohled Nastavení: složka VAVIS, VAVIS.exe, port, zvukový výstup. Ukládá se do %APPDATA%.
 import { useEffect, useState } from "react";
-import { FolderOpen, RefreshCw, Save } from "lucide-react";
+import { FolderOpen, RefreshCw, Save, Wand2 } from "lucide-react";
 import { getVersion } from "@tauri-apps/api/app";
 import { checkForUpdate, installUpdate, UpdateStatus, type UpdateState } from "./Updates";
 import { useVavis } from "@/lib/vavis/store";
 import { audioDevices, getSettings, networkInfo, pickVavisDir, saveSettings, type Settings } from "@/lib/vavis/actions";
 import { Btn, Field, Section, Switch } from "./ui";
 
-export function SettingsView() {
+export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
   const s = useVavis();
   const [form, setForm] = useState<Settings | null>(null);
   const [saved, setSaved] = useState<Settings | null>(null);
@@ -36,7 +36,9 @@ export function SettingsView() {
 
   const save = async () => {
     try {
-      await saveSettings(form);
+      // průvodce mohl mezitím uložit „hotovo“ – nepřepsat ho starou hodnotou
+      const cur = await getSettings();
+      await saveSettings({ ...form, setupDone: cur.setupDone });
       setMsg({ ok: true, text: needsRestart ? "Uloženo. Port a zvukový výstup se použijí po restartu aplikace." : "Uloženo." });
       setSaved(form);
     } catch (e) {
@@ -84,6 +86,14 @@ export function SettingsView() {
             ))}
           </select>
         </Field>
+      </Section>
+
+      <Section title="Průvodce">
+        <div>
+          <Btn onClick={onOpenWizard}>
+            <Wand2 /> Spustit průvodce nastavením znovu
+          </Btn>
+        </div>
       </Section>
 
       <Section title="Aktualizace">

@@ -173,3 +173,10 @@ fn announcement_without_vavis_dir_is_clear_error() {
     let (d, _cfg, _rb) = setup();
     assert_eq!(announcement_files(Some(d.path()), &req).unwrap().len(), 4);
 }
+
+#[test]
+fn test_announcement_uses_gong_and_some_station() {
+    let (_d, cfg, rb) = setup();
+    let v = compose_test_announcement(&cfg, &rb).unwrap();
+    assert_eq!(rel(&rb, &v), ["CZ3/Znelky/gong.mp3", "CZ3/Slova/prististanice.mp3", "CZ3/R4/5100007.mp3", "CZ3/Slova/zastavime.mp3"]);
+}
