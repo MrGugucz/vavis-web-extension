@@ -69,6 +69,13 @@ export interface Settings {
   setupDone: boolean;
   shortcuts: Shortcuts;
   requestKeyMode: RequestKeyMode;
+  randomRequest: RandomRequest;
+}
+
+/** Náhodný cestující: u zastávky na znamení zmáčkne signalizaci v průměru jednou za `oneIn` zastávek. */
+export interface RandomRequest {
+  enabled: boolean;
+  oneIn: number;
 }
 
 /** Zkratka: `key` jako `F1` nebo `Ctrl+Shift+KeyN` (KeyboardEvent.code), null = žádná. */

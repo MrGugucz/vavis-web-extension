@@ -68,6 +68,27 @@ pub enum RequestKeyMode {
     Repeat,
 }
 
+/// Náhodný cestující na zastávkách na znamení: zmáčkne signalizaci jednou za `one_in` zastávek (v průměru).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RandomRequest {
+    pub enabled: bool,
+    pub one_in: u32,
+}
+
+impl Default for RandomRequest {
+    fn default() -> Self {
+        RandomRequest { enabled: false, one_in: 3 }
+    }
+}
+
+impl RandomRequest {
+    /// Hodnota pro jádro: None = vypnuto.
+    pub fn one_in(&self) -> Option<u32> {
+        self.enabled.then_some(self.one_in.max(1))
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -84,6 +105,7 @@ pub struct Settings {
     pub setup_done: bool,
     pub shortcuts: Shortcuts,
     pub request_key_mode: RequestKeyMode,
+    pub random_request: RandomRequest,
 }
 
 impl Default for Settings {
@@ -100,6 +122,7 @@ impl Default for Settings {
             setup_done: false,
             shortcuts: Shortcuts::default(),
             request_key_mode: RequestKeyMode::Toggle,
+            random_request: RandomRequest::default(),
         }
     }
 }

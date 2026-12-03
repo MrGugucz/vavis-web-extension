@@ -21,7 +21,7 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
 
   useEffect(() => {
     getSettings().then((x) => {
-      const full = { ...x, shortcuts: { ...DEFAULT_SHORTCUTS, ...x.shortcuts }, requestKeyMode: x.requestKeyMode ?? "toggle" };
+      const full = { ...x, shortcuts: { ...DEFAULT_SHORTCUTS, ...x.shortcuts }, requestKeyMode: x.requestKeyMode ?? "toggle", randomRequest: x.randomRequest ?? { enabled: false, oneIn: 3 } };
       setForm(full);
       setSaved(full);
     });
@@ -92,6 +92,33 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
               <option key={d}>{d}</option>
             ))}
           </select>
+        </Field>
+      </Section>
+
+      <Section title="Náhodný cestující">
+        <Switch
+          checked={form.randomRequest.enabled}
+          onChange={(v) => set("randomRequest", { ...form.randomRequest, enabled: v })}
+          label="Cestující občas zmáčkne znamení"
+          hint="u zastávky na znamení se během jízdy rozsvítí signalizace a zazní „zastavíme“"
+        />
+        <Field label="Jak často">
+          <div className="flex flex-wrap items-center gap-2 text-[13px]">
+            <span>1 ku</span>
+            <input
+              className="w-20 tnum"
+              type="number"
+              min={1}
+              max={100}
+              disabled={!form.randomRequest.enabled}
+              value={form.randomRequest.oneIn}
+              onChange={(e) => set("randomRequest", { ...form.randomRequest, oneIn: Math.min(100, Math.max(1, Math.round(Number(e.target.value) || 1))) })}
+              aria-label="Náhodný cestující: 1 ku N"
+            />
+            <span className="text-c-muted">
+              {form.randomRequest.oneIn <= 1 ? "– zmáčkne na každé zastávce na znamení" : `– v průměru na každé ${form.randomRequest.oneIn}. zastávce na znamení`}
+            </span>
+          </div>
         </Field>
       </Section>
 

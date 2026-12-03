@@ -36,3 +36,13 @@ fn accelerators_from_keyboard_codes_parse() {
         assert!(k.parse::<HotKey>().is_ok(), "{k}");
     }
 }
+
+#[test]
+fn random_request_defaults_off_and_maps_to_engine_value() {
+    use vavis_web_extension::settings::{RandomRequest, Settings};
+    let s: Settings = serde_json::from_str("{}").unwrap();
+    assert_eq!(s.random_request.one_in(), None);
+    assert_eq!(RandomRequest { enabled: true, one_in: 0 }.one_in(), Some(1));
+    let s: Settings = serde_json::from_str(r#"{"randomRequest":{"enabled":true,"oneIn":4}}"#).unwrap();
+    assert_eq!(s.random_request.one_in(), Some(4));
+}

@@ -238,3 +238,65 @@ fn game_time_crosses_midnight() {
     assert_eq!(snap["gameTimeLive"], true);
     assert!((snap["clockOffsetS"].as_f64().unwrap() - 1200.0).abs() < 1e-6);
 }
+
+#[test]
+fn random_passenger_off_never_presses() {
+    let mut s = sim_state(true);
+    s.apply(Action::ForceDepart, None, now(0, T8));
+    assert!(s.tick_random_request().is_none());
+    assert!(!s.sim.request_pressed);
+}
+
+#[test]
+fn random_passenger_one_in_one_presses_before_the_stop_and_announces_once() {
+    let mut s = sim_state(true);
+    s.apply(Action::SetRandomRequest { one_in: Some(1) }, None, now(0, T8));
+    s.apply(Action::SetTimeScale { value: 1.0 }, None, now(0, T8));
+    s.apply(Action::SetRunning { value: true }, None, now(0, T8));
+    s.apply(Action::ForceDepart, None, now(0, T8));
+    let mut announces = 0;
+    let mut pressed_en_route = false;
+    for k in 0..2_000 {
+        if let Some(Effect::Announce(r)) = s.tick_random_request() {
+            announces += 1;
+            assert_eq!(r.sr70, "101");
+            pressed_en_route = s.sim.phase == SimPhase::EnRoute && s.sim.current == 1;
+        }
+        s.tick(1.0, now(k * 1000, T8));
+        if s.sim.phase == SimPhase::AtStation {
+            break;
+        }
+    }
+    assert_eq!(announces, 1);
+    assert!(pressed_en_route);
+    // vlak na zastávce na znamení opravdu zastavil
+    assert_eq!((s.sim.phase, s.sim.current), (SimPhase::AtStation, 1));
+}
+
+#[test]
+fn random_passenger_huge_n_almost_never_presses() {
+    let mut s = sim_state(true);
+    s.apply(Action::SetRandomRequest { one_in: Some(u32::MAX) }, None, now(0, T8));
+    s.apply(Action::ForceDepart, None, now(0, T8));
+    for _ in 0..50 {
+        assert!(s.tick_random_request().is_none());
+    }
+    assert!(!s.sim.request_pressed);
+}
+
+#[test]
+fn random_passenger_in_hybrid_press_survives_feed() {
+    let mut s = VavisState::default();
+    s.apply(Action::SetSource { value: DataSource::Hybrid }, None, now(0, T8));
+    s.apply(Action::SetRandomRequest { one_in: Some(1) }, None, now(0, T8));
+    let mut f = feed(FeedState::OnRoute, StationType::OnRoute, "101");
+    f.request = true;
+    s.apply_feed(&f, &HashMap::new(), now(0, T8 + 60.0));
+    let mut fx: Vec<Effect> = s.tick_random_request().into_iter().collect();
+    s.apply_feed(&f, &HashMap::new(), now(1_000, T8 + 500.0));
+    fx.extend(s.tick_random_request());
+    assert!(matches!(fx.as_slice(), [Effect::Announce(r)] if r.sr70 == "101"), "{fx:?}");
+    s.apply_feed(&f, &HashMap::new(), now(2_000, T8 + 510.0));
+    assert!(s.sim.request_pressed);
+    assert!(s.tick_random_request().is_none());
+}

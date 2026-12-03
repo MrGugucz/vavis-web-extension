@@ -81,6 +81,7 @@ pub fn start() -> AppState {
         load_data_async(d.clone(), engine.clone(), data.clone());
     }
     engine.send(EngineMsg::Action(Action::SetGpsPredict { value: settings.gps_predict }));
+    engine.send(EngineMsg::Action(Action::SetRandomRequest { one_in: settings.random_request.one_in() }));
     let feed = VavisFeed::spawn(settings.ws_url.clone(), traindata_path(&vavis), engine.clone());
     let raildriver = RailDriver::spawn(settings.dll_path.clone(), engine.clone());
     let (vavis_dir, dir_rx) = tokio::sync::watch::channel(vavis.clone());
@@ -162,6 +163,9 @@ pub fn save_settings(app: tauri::AppHandle, state: St, settings: Settings) -> Re
     };
     if settings.ws_url != old.ws_url {
         state.engine.send(EngineMsg::Action(Action::SetWsUrl { value: settings.ws_url.clone() }));
+    }
+    if settings.random_request != old.random_request {
+        state.engine.send(EngineMsg::Action(Action::SetRandomRequest { one_in: settings.random_request.one_in() }));
     }
     if settings.gps_predict != old.gps_predict {
         state.engine.send(EngineMsg::Action(Action::SetGpsPredict { value: settings.gps_predict }));

@@ -122,6 +122,8 @@ pub enum Action {
     SetPinnedScreen { value: Option<ScreenKind> },
     SetSource { value: DataSource },
     SetGpsPredict { value: bool },
+    /// Náhodný cestující: u zastávky na znamení zmáčkne signalizaci s pravděpodobností 1/N (None = vypnuto).
+    SetRandomRequest { one_in: Option<u32> },
     SetWsUrl { value: String },
     Skip,
     JumpToStation { index: usize },
@@ -200,6 +202,14 @@ pub struct VavisState {
     pub game_offset_s: Option<f64>,
     /// Kdy přišel poslední čas ze hry (epoch ms).
     pub game_time_at: Option<i64>,
+    /// Náhodný cestující: 1 ku N (None = vypnuto).
+    #[serde(skip)]
+    pub random_one_in: Option<u32>,
+    /// Plán pro aktuální úsek: klíč úseku a čas jízdy, kdy cestující zmáčkne (None = nezmáčkne).
+    #[serde(skip)]
+    pub random_plan: Option<(String, Option<f64>)>,
+    #[serde(skip)]
+    pub random_rng: u64,
 }
 
 impl Default for VavisState {
@@ -239,6 +249,9 @@ impl Default for VavisState {
             custom_offset_s: 0.0,
             game_offset_s: None,
             game_time_at: None,
+            random_one_in: None,
+            random_plan: None,
+            random_rng: 0,
         }
     }
 }
@@ -365,6 +378,10 @@ impl VavisState {
                 }
             }
             Action::SetGpsPredict { value } => self.gps_predict = value,
+            Action::SetRandomRequest { one_in } => {
+                self.random_one_in = one_in.filter(|n| *n >= 1);
+                self.random_plan = None;
+            }
             Action::SetWsUrl { value } => {
                 let v = value.trim();
                 self.ws_url = if v.is_empty() { DEFAULT_WS_URL.into() } else { v.into() };
@@ -456,6 +473,59 @@ impl VavisState {
         }
         self.auto_announced.insert(key);
         Some(Effect::Announce(req))
+    }
+
+    /// Rovnoměrné náhodné číslo 0..1 (xorshift, semínko z hodin).
+    fn next_random(&mut self) -> f64 {
+        if self.random_rng == 0 {
+            let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0x9E37_79B9);
+            self.random_rng = t | 1;
+        }
+        let mut x = self.random_rng;
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        self.random_rng = x;
+        (x >> 11) as f64 / (1u64 << 53) as f64
+    }
+
+    /// Náhodný cestující. Na každém úseku k zastávce na znamení se jednou hodí kostkou 1 ku N;
+    /// když padne, signalizace se zmáčkne v 15–65 % jízdní doby úseku (nebo 2 km před zastávkou)
+    /// a pustí se hlášení „zastavíme“, jako by zmáčkl cestující.
+    pub fn tick_random_request(&mut self) -> Option<Effect> {
+        let n = self.random_one_in?;
+        if self.sim.phase != SimPhase::EnRoute || !is_request_stop(&self.sim, self.sim.current) {
+            return None;
+        }
+        let route = self.sim.route.clone()?;
+        let i = self.sim.current;
+        let (prev, stop) = (route.stops.get(i.checked_sub(1)?)?, route.stops.get(i)?);
+        let key = format!("{}|{}", self.route_key.clone().unwrap_or_else(|| route.number.clone()), i);
+        if self.random_plan.as_ref().map(|p| p.0.as_str()) != Some(key.as_str()) {
+            let hit = !self.sim.request_pressed && self.next_random() * f64::from(n) < 1.0;
+            let target = hit.then(|| {
+                let dur = match (stop.arr_sec, prev.dep_sec) {
+                    (Some(a), Some(d)) if a > d => a - d,
+                    _ => 180.0,
+                };
+                self.sim.clock + dur * (0.15 + 0.5 * self.next_random())
+            });
+            self.random_plan = Some((key, target));
+        }
+        let target = self.random_plan.as_ref()?.1?;
+        let due = wrap_day_diff(self.sim.clock - target) >= 0.0 || stop.cum_km - self.sim.position_km <= 2.0;
+        if !due {
+            return None;
+        }
+        if let Some(p) = self.random_plan.as_mut() {
+            p.1 = None;
+        }
+        if self.sim.request_pressed {
+            return None;
+        }
+        self.sim.request_pressed = true;
+        self.request_manual = self.source == DataSource::Hybrid;
+        self.auto_announce_effect(false)
     }
 
     fn jump_to_station(&mut self, index: usize) {

@@ -126,6 +126,8 @@ impl Ctx {
             DataSource::Sim => self.state.tick(dt_s, now),
             DataSource::Hybrid => self.state.tick_hybrid(dt_s, now),
         }
+        let fx: Vec<_> = self.state.tick_random_request().into_iter().collect();
+        self.emit(fx);
         if let Some(d) = &self.data {
             self.state.refresh_connections(d);
         }
