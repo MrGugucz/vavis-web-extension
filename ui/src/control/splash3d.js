@@ -1,43 +1,39 @@
 /**
- * Převzato z motionclaude/vavis-loading/vavis-splash.js; přidány volby signal a onLive.
- * Zvuk v aplikaci nehraje syntezátor, ale znělka splash-gong.wav (viz Splash.tsx).
+ * VAVIS Web Extension: úvodní animace „brána nad tratí“ (paleta Gugu), přesně 3,00 s.
+ * Převzato z gugu-intro/project/VAVIS-intro-3D.dc.html (finální verze), three.js z balíčku.
+ * Zvuk v aplikaci nehraje syntezátor, ale znělka splash-gong.wav se stejnými časy (viz Splash.tsx).
  *
- * VAVIS Web Extension: úvodní animace, přesně 3,00 s.
- *
- *   import { playSplash } from './vavis-splash.js';
- *   playSplash().then(() => { ... });   // dashboard už musí být vykreslený pod překryvem
+ *   import { playSplash } from './splash3d.js';
+ *   playSplash({ signal, onLive }).then(() => { ... });  // dashboard už musí být vykreslený pod překryvem
  *
  * Volby:
- *   freezeAt: number   zastaví obraz na daném čase (kontrola proti storyboardu), bez zvuku a bez konce
- *   sound: boolean     výchozí true; v Electronu povolte autoplayPolicy 'no-user-gesture-required'
+ *   freezeAt: number   zastaví obraz na daném čase (kontrola proti návrhu), bez konce
  *   parent: Element    kam překryv vložit, výchozí document.body
+ *   signal: AbortSignal  předčasné ukončení (zavření okna, React úklid)
+ *   onLive: () => void   první vykreslený snímek (pak jde schovat náhradní pozadí)
  *
  * Časy podle zadání (nesmí se měnit):
- *   0,05 G4 levé rameno | 0,55 E4 pravé rameno + pulz | 1,05 C4 + C5 kruh, zdvih, VAVIS
- *   1,17 Web Extension | 1,50–2,35 progress linka | 2,35–3,00 scale 1,00 → 1,03 a zprůhlednění,
- *   uvnitř průlet kamery otvorem V. Ve 3,00 s je překryv odstraněn a dashboard přijímá vstup.
+ *   0,05 G4 levé rameno | 0,55 E4 pravé rameno + pulz | 1,05 C4 + C5 kruh, zdvih V, VAVIS po písmenech,
+ *   trať přijede zleva | 1,17 Web Extension | 1,50–2,35 progress linka rozsvěcí pražce |
+ *   2,35–3,00 scale 1,00 → 1,03 a zprůhlednění, kamera projede po trati otvorem V.
+ *   Ve 3,00 s je překryv odstraněn a dashboard přijímá vstup. Klik nebo klávesa úvod přeskočí.
  */
 import * as THREE from 'three';
 
 const DURATION = 3.0;
-const FOV = 30;
-const CAM_Z = 6;
-// Storyboard kreslený na 960 × 600 px; 1 jednotka scény = PX storyboardových pixelů.
-const PX = 600 / (2 * CAM_Z * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
-const sx = (px) => (px - 480) / PX;
-const sy = (py) => (300 - py) / PX;
+const SUBTITLE = 'Web Extension';
+// paleta Gugu (Noc)
+const P = { bg: '#1d1c1a', c0: '#2a2825', c1: '#1d1c1a', c2: '#121110', a: '#22c3e6', b: '#f26b1d', text: '#edeae5', sub: '#a8a29c', dim: '#7a756f' };
 
-const V_L = new THREE.Vector2(sx(404), sy(156));
-const V_B = new THREE.Vector2(sx(480), sy(286));
-const V_R = new THREE.Vector2(sx(556), sy(156));
-const V_LIFT = 40 / PX;
-const RING_C = new THREE.Vector2(0, sy(221));
-const PORTAL_AIM = sy(205);
-
-const WORD = { text: 'VAVIS', size: 68, weight: 700, gap: 10, baseline: 372, color: [0.957, 0.973, 1.0] };
-const SUB = { text: 'Web Extension', size: 22, weight: 500, gap: 0.88, baseline: 423, color: [0.663, 0.741, 0.859] };
-const LINE_Y = sy(462);
-const LINE_W = 280 / PX;
+const STYLE = `
+.vavis-splash{position:fixed;inset:0;z-index:2147483000;background:${P.bg};transform-origin:50% 50%;will-change:transform,opacity;contain:strict;cursor:pointer}
+.vavis-splash.is-live{background:transparent}
+.vavis-splash canvas{display:block;width:100%;height:100%}
+.vavis-splash .vavis-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.vavis-splash .vavis-skip{position:absolute;right:24px;bottom:24px;font:600 13px/1 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;height:36px;padding:0 16px;border-radius:10px;border:1px solid #7a756f;background:#2e2c29;color:#edeae5;cursor:pointer;transition:background 120ms cubic-bezier(.2,.8,.2,1)}
+.vavis-splash .vavis-skip:hover{background:#38352f}
+.vavis-splash .vavis-skip:focus-visible{outline:2px solid #ff8a47;outline-offset:2px}
+`;
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const seg = (t, a, b) => clamp01((t - a) / (b - a));
@@ -51,369 +47,50 @@ const ease = {
   inQuad: (x) => x * x,
   inOutSine: (x) => -(Math.cos(Math.PI * x) - 1) / 2,
 };
-
-const PREMUL = {
-  blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
-  blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-  blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+const hex = (h) => {
+  const n = parseInt(h.slice(1), 16);
+  return new THREE.Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 };
-const ADD = {
-  blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
-  blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
-  blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
-};
-const LAYER = { transparent: true, depthTest: false, depthWrite: false };
 
-const GLSL_COMMON = /* glsl */ `
-  const vec3 AZURE = vec3(0.0, 0.627, 0.890);
-  const vec3 MID = vec3(0.133, 0.525, 0.925);
-  const vec3 INDIGO = vec3(0.357, 0.373, 0.937);
-  const vec3 LAVENDER = vec3(0.604, 0.616, 1.0);
-  const vec3 ICE = vec3(0.894, 0.957, 1.0);
-  vec3 brand(float g) { return g < 0.5 ? mix(AZURE, MID, g * 2.0) : mix(MID, INDIGO, g * 2.0 - 1.0); }
-  vec4 lightOut(vec3 rgb) { float a = clamp(max(rgb.r, max(rgb.g, rgb.b)), 0.0, 1.0); return vec4(min(rgb, vec3(1.0)), a); }
-`;
-
-const VERT_LOCAL = /* glsl */ `
-  varying vec2 vP;
-  void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-`;
-
-function skyMaterial() {
-  return new THREE.ShaderMaterial({
-    ...LAYER, blending: THREE.NoBlending,
-    uniforms: {
-      uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uPortal: { value: 0 },
-      uT0: { value: new THREE.Vector2() }, uT1: { value: new THREE.Vector2() }, uT2: { value: new THREE.Vector2() },
-    },
-    vertexShader: /* glsl */ `void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }`,
-    fragmentShader: /* glsl */ `
-      uniform vec2 uRes, uT0, uT1, uT2; uniform float uTime, uPortal;
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-      float edge(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return (d.x * (p.y - a.y) - d.y * (p.x - a.x)) / max(length(d), 1e-4); }
-      void main() {
-        vec2 uv = gl_FragCoord.xy / uRes;
-        vec2 q = (uv - vec2(0.5, 0.58)) * vec2(uRes.x / uRes.y, 1.0);
-        float r = clamp(length(q) / 0.95, 0.0, 1.0);
-        vec3 c0 = vec3(0.075, 0.149, 0.318), c1 = vec3(0.039, 0.082, 0.188), c2 = vec3(0.020, 0.039, 0.094);
-        vec3 col = r < 0.55 ? mix(c0, c1, r / 0.55) : mix(c1, c2, (r - 0.55) / 0.45);
-        col += (hash(gl_FragCoord.xy + fract(uTime * 7.0) * 113.0) - 0.5) * 0.03;
-        float s = sign(edge(uT2, uT0, uT1));
-        float e = min(min(edge(gl_FragCoord.xy, uT0, uT1) * s, edge(gl_FragCoord.xy, uT1, uT2) * s), edge(gl_FragCoord.xy, uT2, uT0) * s);
-        float inside = smoothstep(-1.5, 1.5, e);
-        float a = 1.0 - inside * uPortal;
-        gl_FragColor = vec4(max(col, 0.0) * a, a);
-      }`,
-  });
-}
-
-function vMaterial() {
-  return new THREE.ShaderMaterial({
-    ...LAYER, ...ADD,
-    uniforms: {
-      uL: { value: V_L }, uB: { value: V_B }, uR: { value: V_R },
-      uDrawL: { value: 0 }, uDrawR: { value: 0 }, uGlow: { value: 0.8 },
-      uPulse: { value: 0 }, uPulseAmp: { value: 0 }, uFlash: { value: 0 },
-      uHeadL: { value: 0 }, uHeadR: { value: 0 }, uRadius: { value: 7 / PX },
-    },
-    vertexShader: VERT_LOCAL,
-    fragmentShader: /* glsl */ `
-      ${GLSL_COMMON}
-      uniform vec2 uL, uB, uR;
-      uniform float uDrawL, uDrawR, uGlow, uPulse, uPulseAmp, uFlash, uHeadL, uHeadR, uRadius;
-      varying vec2 vP;
-      float sd(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-8), 0.0, 1.0); return length(pa - ba * h); }
-      float g(float d, float s) { return exp(-d * d / (2.0 * s * s)); }
-      void main() {
-        vec2 p = vP;
-        vec2 hl = mix(uL, uB, uDrawL);
-        vec2 hr = mix(uB, uR, uDrawR);
-        float dL = uDrawL > 0.0 ? sd(p, uL, hl) : 1e3;
-        float dR = uDrawR > 0.0 ? sd(p, uB, hr) : 1e3;
-        float d = min(dL, dR);
-        float aa = fwidth(d) + 1e-5;
-        float body = 1.0 - smoothstep(uRadius - aa, uRadius + aa, d);
-        float core = 1.0 - smoothstep(uRadius * 0.25 - aa, uRadius * 0.25 + aa, d);
-        vec3 col = brand(clamp((p.x - uL.x) / (uR.x - uL.x), 0.0, 1.0));
-        vec3 rgb = col * body * 0.95 + ICE * core * 0.5;
-        rgb += col * (g(d, 0.055) * 0.55 + g(d, 0.16) * 0.22) * uGlow;
-        vec2 ab = uR - uB;
-        float s = clamp(dot(p - uB, ab) / dot(ab, ab), 0.0, 1.0);
-        float k = (s - uPulse) / 0.075;
-        float pulse = exp(-k * k) * uPulseAmp * g(dR, 0.05);
-        rgb += mix(LAVENDER, vec3(1.0), 0.35) * pulse * 1.4;
-        float rl = length(p - hl), rr = length(p - hr), rf = length(p - uR);
-        rgb += (vec3(0.33, 0.776, 0.969) * g(rl, 0.06) * 0.9 + vec3(1.0) * g(rl, 0.013)) * uHeadL;
-        rgb += (mix(AZURE, INDIGO, uDrawR) * g(rr, 0.06) * 0.9 + vec3(1.0) * g(rr, 0.013)) * uHeadR;
-        rgb += (LAVENDER * g(rf, 0.09) * 0.9 + vec3(1.0) * g(rf, 0.02)) * uFlash;
-        gl_FragColor = lightOut(rgb);
-      }`,
-  });
-}
-
-function ringMaterial() {
-  return new THREE.ShaderMaterial({
-    ...LAYER, ...ADD,
-    uniforms: { uR: { value: 0 }, uOp: { value: 0 } },
-    vertexShader: VERT_LOCAL,
-    fragmentShader: /* glsl */ `
-      ${GLSL_COMMON}
-      uniform float uR, uOp; varying vec2 vP;
-      void main() {
-        float d = abs(length(vP) - uR);
-        float line = exp(-d * d / (2.0 * 0.004 * 0.004)) * 0.55 + exp(-d * d / (2.0 * 0.035 * 0.035)) * 0.22;
-        gl_FragColor = lightOut(mix(vec3(0.33, 0.776, 0.969), vec3(1.0), 0.3) * line * uOp);
-      }`,
-  });
-}
-
-function lineMaterial() {
-  return new THREE.ShaderMaterial({
-    ...LAYER, ...ADD,
-    uniforms: { uFill: { value: 0 }, uTrack: { value: 0 }, uHead: { value: 0 }, uOp: { value: 1 }, uW: { value: LINE_W }, uH: { value: 1 / PX } },
-    vertexShader: VERT_LOCAL,
-    fragmentShader: /* glsl */ `
-      ${GLSL_COMMON}
-      uniform float uFill, uTrack, uHead, uOp, uW, uH; varying vec2 vP;
-      void main() {
-        float x = vP.x / uW + 0.5;
-        float dy = abs(vP.y);
-        float aa = fwidth(dy) + 1e-6;
-        float m = (1.0 - smoothstep(uH - aa, uH + aa, dy)) * step(0.0, x) * step(x, 1.0);
-        float fill = m * step(x, uFill);
-        vec3 rgb = vec3(0.1) * m * uTrack * (1.0 - fill) + brand(x) * fill;
-        float r = length(vec2((x - uFill) * uW, vP.y));
-        rgb += (vec3(0.31, 0.545, 0.949) * exp(-r * r / (2.0 * 0.045 * 0.045)) * 0.8 + vec3(1.0) * exp(-r * r / (2.0 * 0.01 * 0.01))) * uHead;
-        gl_FragColor = lightOut(rgb * uOp);
-      }`,
-  });
-}
-
-function particleMaterial(heightPx) {
-  return new THREE.ShaderMaterial({
-    ...LAYER, ...ADD,
-    uniforms: { uScale: { value: heightPx }, uTime: { value: 0 }, uOp: { value: 1 } },
-    vertexShader: /* glsl */ `
-      attribute float aSize; attribute float aAlpha; attribute float aPhase;
-      uniform float uScale, uTime; varying float vA;
-      void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        float z = -mv.z;
-        vA = aAlpha * (0.75 + 0.25 * sin(uTime * 2.3 + aPhase)) * smoothstep(0.15, 1.2, z);
-        gl_PointSize = min(aSize * uScale / max(z, 0.01), 28.0);
-        gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform float uOp; varying float vA;
-      void main() {
-        float d = length(gl_PointCoord - 0.5);
-        float a = smoothstep(0.5, 0.0, d) * vA * uOp;
-        gl_FragColor = vec4(vec3(0.498, 0.827, 1.0) * a, a);
-      }`,
-  });
-}
-
-function glyphMaterial(tex, color) {
-  return new THREE.ShaderMaterial({
-    ...LAYER, ...PREMUL,
-    uniforms: { uMap: { value: tex }, uColor: { value: new THREE.Vector3(...color) }, uOp: { value: 0 }, uBlur: { value: 0 }, uClipY: { value: -1e3 } },
-    vertexShader: /* glsl */ `
-      varying vec2 vUv; varying float vWY;
-      void main() { vUv = uv; vWY = (modelMatrix * vec4(position, 1.0)).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */ `
-      uniform sampler2D uMap; uniform vec3 uColor; uniform float uOp, uBlur, uClipY;
-      varying vec2 vUv; varying float vWY;
-      void main() {
-        if (vWY < uClipY) discard;
-        float a = texture2D(uMap, vUv, uBlur).a * uOp;
-        gl_FragColor = vec4(uColor * a, a);
-      }`,
-  });
-}
-
-/** Vykreslí jeden znak do textury; vrací rozměry v px storyboardu. */
-function makeGlyph(ch, spec, renderer) {
-  const S = 4;
-  const size = spec.size;
-  const font = `${spec.weight} ${size * S}px Barlow, "Segoe UI", system-ui, sans-serif`;
-  const probe = document.createElement('canvas').getContext('2d');
-  probe.font = font;
-  const adv = probe.measureText(ch).width / S;
-  const cw = Math.ceil((adv + size * 0.6) * S);
-  const chh = Math.ceil(size * 1.4 * S);
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(cw, 4);
-  canvas.height = chh;
-  const ctx = canvas.getContext('2d');
-  ctx.font = font;
-  ctx.fillStyle = '#ffffff';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillText(ch, size * 0.3 * S, size * 1.05 * S);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.NoColorSpace;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.generateMipmaps = true;
-  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  return { tex, adv, w: canvas.width / S, h: canvas.height / S };
-}
-
-function buildText(spec, renderer, scene, renderOrder) {
-  const chars = spec.text.split('');
-  const glyphs = chars.map((ch) => makeGlyph(ch, spec, renderer));
-  const total = glyphs.reduce((s, g) => s + g.adv, 0) + spec.gap * (chars.length - 1);
-  let cursor = -total / 2;
-  return glyphs.map((g) => {
-    const mat = glyphMaterial(g.tex, spec.color);
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(g.w / PX, g.h / PX), mat);
-    mesh.renderOrder = renderOrder;
-    mesh.frustumCulled = false;
-    const cx = cursor + g.adv / 2;
-    cursor += g.adv + spec.gap;
-    scene.add(mesh);
-    return { mesh, mat, tex: g.tex, cx };
-  });
-}
-
-function placeGlyph(item, spec, dxPx, dyPx, z, scale) {
-  item.mesh.position.set((item.cx + dxPx) / PX, sy(spec.baseline + dyPx) + (0.35 * spec.size) / PX, z);
-  item.mesh.scale.setScalar(scale);
-}
-
-/** Stav scény v čase t (sekundy). Jediný zdroj pravdy pro obraz. */
-function stateAt(t, reduced) {
-  if (reduced) {
-    const fade = seg(t, 2.7, 3.0);
-    return {
-      drawL: 1, drawR: 1, headL: 0, headR: 0, pulse: 0, pulseAmp: 0, flash: 0, glow: 0.8, lift: 1,
-      ringR: 0, ringOp: 0, letters: WORD.text.split('').map(() => ({ dx: 0, dy: 0, z: 0, s: 1, op: 1, blur: 0 })),
-      clip: false, sub: SUB.text.split('').map(() => ({ dy: 0, op: 1, blur: 0 })),
-      track: 1, fill: 1, head: 0, lineOp: 1, camZ: CAM_Z, camY: 0, rotY: 0, portal: 0,
-      overlayScale: 1, overlayOp: 1 - fade, particleOp: 1,
-    };
-  }
+/** Stav animace v čase t (s) – pevné časy zadání. */
+function stateAt(t) {
   const drawL = ease.inOutCubic(seg(t, 0.05, 0.5));
   const drawR = ease.outQuart(seg(t, 0.55, 1.0));
-  const headL = t < 0.05 ? 0 : t < 0.5 ? 1 : Math.max(0, 1 - (t - 0.5) / 0.3);
-  const headR = t < 0.55 ? 0 : t < 1.0 ? 1 : Math.max(0, 1 - (t - 1.0) / 0.15);
-  const pulseAmp = t > 0.6 && t < 1.05 ? Math.sin(Math.PI * seg(t, 0.6, 1.05)) : 0;
-  let glow = 0.8 + 0.6 * bell(t, 0.98, 0.07);
-  if (t > 1.5) glow *= 1 + 0.06 * Math.sin((2 * Math.PI * (t - 1.5)) / 1.6);
-  glow += 0.4 * bell(t, 2.85, 0.08);
-
+  let glow = 0.8 + 0.6 * bell(t, 0.98, 0.07) + 0.3 * bell(t, 1.05, 0.1);
+  if (t > 1.5) glow *= 1 + 0.05 * Math.sin((2 * Math.PI * (t - 1.5)) / 1.6);
   const rp = seg(t, 1.05, 1.65);
-  const exitQ = ease.inCubic(seg(t, 2.35, 2.6));
-  const letters = WORD.text.split('').map((_, i) => {
-    const st = 1.05 + 0.04 * i;
-    const p = seg(t, st, st + 0.38);
-    const e = ease.outExpo(p);
-    const dir = i - 2;
-    return {
-      dx: dir * 11 * (1 - e) + dir * 90 * exitQ,
-      dy: 56 * (1 - e) - (10 + (dir === 0 ? 14 : Math.abs(dir) * 3)) * exitQ,
-      z: 1.6 * exitQ,
-      s: 1,
-      op: (p > 0 ? 1 : 0) * (1 - exitQ),
-      blur: (1 - e) * 1.5 + exitQ * 4,
-    };
-  });
-  const subFade = 1 - seg(t, 2.35, 2.5);
-  const sub = SUB.text.split('').map((_, i) => {
-    const st = 1.17 + 0.014 * i;
-    const p = seg(t, st, st + 0.3);
-    return { dy: 8 * (1 - ease.outCubic(p)), op: p * subFade, blur: (1 - p) * 3 };
-  });
   const fill = ease.inOutSine(seg(t, 1.5, 2.35));
-  const lineOp = 1 - seg(t, 2.35, 2.5);
-  const fly = seg(t, 2.4, 2.95);
-  const camZ = fly > 0 ? 5.9 * Math.pow(0.25 / 5.9, ease.inQuad(fly)) : CAM_Z - 0.1 * seg(t, 0, 2.35);
-  const o = seg(t, 2.35, 3.0);
   return {
-    drawL, drawR, headL, headR,
-    pulse: ease.inOutSine(seg(t, 0.62, 0.98)), pulseAmp,
-    flash: bell(t, 0.98, 0.06), glow,
+    drawL,
+    drawR,
+    headL: t < 0.05 ? 0 : t < 0.5 ? 1 : Math.max(0, 1 - (t - 0.5) / 0.3),
+    headR: t < 0.55 ? 0 : t < 1.0 ? 1 : Math.max(0, 1 - (t - 1.0) / 0.15),
+    pulse: ease.inOutSine(seg(t, 0.62, 0.98)),
+    pulseAmp: t > 0.6 && t < 1.05 ? Math.sin(Math.PI * seg(t, 0.6, 1.05)) : 0,
+    flash: bell(t, 0.98, 0.06),
+    glow,
     lift: ease.outCubic(seg(t, 1.05, 1.5)),
-    ringR: ease.outCubic(rp) * (255 / PX), ringOp: rp > 0 && rp < 1 ? 0.5 * (1 - rp) : 0,
-    letters, clip: t < 2.35, sub,
-    track: seg(t, 1.4, 1.5), fill, head: fill > 0 && fill < 1 ? 1 : 0, lineOp,
-    camZ, camY: PORTAL_AIM * ease.inOutCubic(seg(t, 2.38, 2.78)),
-    rotY: THREE.MathUtils.degToRad(0.6) * (seg(t, 0, 2.35) - 0.5) * (1 - seg(t, 2.35, 2.6)),
+    ringR: ease.outCubic(rp) * 1.05,
+    ringOp: rp > 0 && rp < 1 ? 0.5 * (1 - rp) : 0,
+    exitQ: ease.inCubic(seg(t, 2.35, 2.6)),
+    fill,
+    track: seg(t, 1.4, 1.5),
+    head: fill > 0 && fill < 1 ? 1 : 0,
+    lineOp: 1 - seg(t, 2.35, 2.5),
+    trackIntro: ease.outCubic(seg(t, 1.05, 1.6)),
     portal: ease.inOutSine(seg(t, 2.42, 2.8)),
-    overlayScale: 1 + 0.03 * ease.outCubic(o), overlayOp: 1 - o * o * o * o,
-    particleOp: 1,
+    overlay: seg(t, 2.35, 3.0),
   };
 }
-
-function startAudio() {
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return null;
-  const ctx = new AC();
-  const master = ctx.createGain();
-  master.gain.value = 0.9;
-  master.connect(ctx.destination);
-  const notes = [
-    { t: 0.05, f: 392.0, peak: 0.2, attack: 0.006, decay: 0.55, pan: 0.35 },
-    { t: 0.55, f: 329.63, peak: 0.2, attack: 0.006, decay: 0.55, pan: 0.65 },
-    { t: 1.05, f: 261.63, peak: 0.2, attack: 0.01, decay: 1.2, pan: 0.5 },
-    { t: 1.05, f: 523.25, peak: 0.04, attack: 0.01, decay: 1.2, pan: 0.5 },
-  ];
-  const play = (n, when) => {
-    const env = ctx.createGain();
-    const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-    env.gain.setValueAtTime(0, when);
-    env.gain.linearRampToValueAtTime(n.peak, when + n.attack);
-    env.gain.exponentialRampToValueAtTime(0.0001, when + n.attack + n.decay);
-    const sine = ctx.createOscillator();
-    sine.type = 'sine';
-    sine.frequency.value = n.f;
-    const tri = ctx.createOscillator();
-    tri.type = 'triangle';
-    tri.frequency.value = n.f;
-    const triGain = ctx.createGain();
-    triGain.gain.value = 0.08;
-    sine.connect(env);
-    tri.connect(triGain).connect(env);
-    if (panner) {
-      panner.pan.value = (n.pan - 0.5) * 2 * 0.6;
-      env.connect(panner).connect(master);
-    } else env.connect(master);
-    const end = when + n.attack + n.decay + 0.05;
-    sine.start(when); tri.start(when); sine.stop(end); tri.stop(end);
-  };
-  const tryResume = () => { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); };
-  tryResume();
-  window.addEventListener('pointerdown', tryResume, { once: true, capture: true });
-  window.addEventListener('keydown', tryResume, { once: true, capture: true });
-  return {
-    // Plánuje tóny s předstihem podle času animace; tón zmeškaný o víc než 30 ms se vynechá.
-    tick(t) {
-      if (ctx.state !== 'running') return;
-      for (const n of notes) {
-        if (n.done) continue;
-        const lead = n.t - t;
-        if (lead < -0.03) { n.done = true; continue; }
-        if (lead <= 0.12) { play(n, ctx.currentTime + Math.max(0, lead)); n.done = true; }
-      }
-    },
-    close() {
-      window.removeEventListener('pointerdown', tryResume, true);
-      window.removeEventListener('keydown', tryResume, true);
-      setTimeout(() => ctx.close().catch(() => {}), 400);
-    },
-  };
-}
-
-const STYLE = `
-.vavis-splash{position:fixed;inset:0;z-index:2147483000;background:#070E20;transform-origin:50% 50%;will-change:transform,opacity;contain:strict}
-.vavis-splash.is-live{background:transparent}
-.vavis-splash canvas{display:block;width:100%;height:100%}
-.vavis-splash .vavis-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-`;
 
 export function playSplash(opts = {}) {
-  // signal: AbortSignal – předčasné ukončení (zavření okna, React úklid)
-  // onLive: zavolá se s prvním vykresleným snímkem (pak jde schovat náhradní tmavé pozadí)
-  const { freezeAt = null, sound = true, parent = document.body, signal = null, onLive = null } = opts;
+  const { freezeAt = null, parent = document.body, signal = null, onLive = null } = opts;
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  // omezený pohyb: rovnou dashboard
+  if (reduced && freezeAt == null) {
+    onLive?.();
+    return Promise.resolve();
+  }
 
   if (!document.getElementById('vavis-splash-style')) {
     const st = document.createElement('style');
@@ -426,71 +103,327 @@ export function playSplash(opts = {}) {
   root.className = 'vavis-splash';
   root.setAttribute('role', 'status');
   root.innerHTML = '<span class="vavis-sr">Načítání VAVIS Web Extension</span>';
+  const skipBtn = document.createElement('button');
+  skipBtn.type = 'button';
+  skipBtn.className = 'vavis-skip';
+  skipBtn.textContent = 'Přeskočit';
   parent.appendChild(root);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   root.appendChild(renderer.domElement);
+  root.appendChild(skipBtn);
+
+  const COL = { a: hex(P.a), b: hex(P.b), text: hex(P.text), sub: hex(P.sub), dim: hex(P.dim), c0: hex(P.c0), c1: hex(P.c1), c2: hex(P.c2) };
+
+  // ---------- rozměry: 1 px návrhu 1280 × 720 v rovině loga ----------
+  const FOV = 30;
+  const CAM_D = 6;
+  const K = (2 * CAM_D * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / 720;
+  const pxv = (x, y) => new THREE.Vector2((x - 640) * K, (360 - y) * K);
+  const V_L = pxv(560, 200), V_B = pxv(640, 330), V_R = pxv(720, 200);
+  const RING_C = pxv(640, 243);
+  const LIFT = 26 * K;
+  const WORD_Y = (360 - 394) * K;
+  const SUB_Y = (360 - 448) * K;
+  const LINE_Y = (360 - 494) * K;
+  const LINE_W = 240 * K;
+  const GROUND_Y = -2.2;
+  const AIM_Y = RING_C.y;
+
+  const LAYER = { transparent: true, depthTest: false, depthWrite: false };
+  const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor };
+  const PREMUL = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
+  const LIGHT_OUT = 'vec4 lightOut(vec3 rgb){ float a = clamp(max(rgb.r, max(rgb.g, rgb.b)), 0.0, 1.0); return vec4(min(rgb, vec3(1.0)), a); }';
+  const VERT_LOCAL = 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.01, 60);
-  camera.position.set(0, 0, CAM_Z);
+  const camera = new THREE.PerspectiveCamera(FOV, 1280 / 720, 0.02, 80);
+  camera.position.set(0, AIM_Y, CAM_D);
 
-  const sky = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), skyMaterial());
+  // ---------- obloha s otvorem brány (portál odkryje dashboard) ----------
+  const sky = new THREE.Mesh(
+    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)),
+    new THREE.ShaderMaterial({
+      ...LAYER,
+      blending: THREE.NoBlending,
+      uniforms: {
+        uRes: { value: new THREE.Vector2(1, 1) },
+        uPortal: { value: 0 },
+        uGlow: { value: 0 },
+        uT0: { value: new THREE.Vector2() },
+        uT1: { value: new THREE.Vector2() },
+        uT2: { value: new THREE.Vector2() },
+        uHalo: { value: new THREE.Vector2() },
+        uC0: { value: COL.c0 },
+        uC1: { value: COL.c1 },
+        uC2: { value: COL.c2 },
+        uA: { value: COL.a },
+      },
+      vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: [
+        'uniform vec2 uRes, uT0, uT1, uT2, uHalo; uniform float uPortal, uGlow; uniform vec3 uC0, uC1, uC2, uA;',
+        'float edge(vec2 p, vec2 a, vec2 b){ vec2 d = b - a; return (d.x * (p.y - a.y) - d.y * (p.x - a.x)) / max(length(d), 1e-4); }',
+        'void main(){',
+        '  vec2 uv = gl_FragCoord.xy / uRes;',
+        '  vec2 q = (uv - vec2(0.5, 0.62)) * vec2(uRes.x / uRes.y, 1.0);',
+        '  float r = clamp(length(q) / 0.95, 0.0, 1.0);',
+        '  vec3 col = r < 0.55 ? mix(uC0, uC1, r / 0.55) : mix(uC1, uC2, (r - 0.55) / 0.45);',
+        '  vec2 h = (gl_FragCoord.xy - uHalo) / uRes.y;',
+        '  col += uA * exp(-dot(h, h) / (2.0 * 0.11 * 0.11)) * 0.09 * uGlow;',
+        '  float s = sign(edge(uT2, uT0, uT1));',
+        '  float e = min(min(edge(gl_FragCoord.xy, uT0, uT1) * s, edge(gl_FragCoord.xy, uT1, uT2) * s), edge(gl_FragCoord.xy, uT2, uT0) * s);',
+        '  float a = 1.0 - smoothstep(-1.5, 1.5, e) * uPortal;',
+        '  gl_FragColor = vec4(max(col, 0.0) * a, a);',
+        '}',
+      ].join('\n'),
+    }),
+  );
   sky.frustumCulled = false;
   sky.renderOrder = 0;
   scene.add(sky);
 
-  const N = 150;
-  const pPos = new Float32Array(N * 3), pSize = new Float32Array(N), pAlpha = new Float32Array(N), pPhase = new Float32Array(N);
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < N; i++) {
-    pPos.set([(rnd() - 0.5) * 7, (rnd() - 0.45) * 4.6, -4 + rnd() * 7.5], i * 3);
-    pSize[i] = 0.006 + rnd() * 0.008;
-    pAlpha[i] = 0.18 + rnd() * 0.3;
-    pPhase[i] = rnd() * 6.28;
-  }
-  const pGeo = new THREE.BufferGeometry();
-  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-  pGeo.setAttribute('aSize', new THREE.BufferAttribute(pSize, 1));
-  pGeo.setAttribute('aAlpha', new THREE.BufferAttribute(pAlpha, 1));
-  pGeo.setAttribute('aPhase', new THREE.BufferAttribute(pPhase, 1));
-  const particles = new THREE.Points(pGeo, particleMaterial(1));
-  particles.renderOrder = 1;
-  particles.frustumCulled = false;
-  scene.add(particles);
+  // ---------- trať: koleje a pražce, které rozsvítí progress ----------
+  const trackGeo = new THREE.PlaneGeometry(1.4, 30);
+  trackGeo.rotateX(-Math.PI / 2);
+  const track = new THREE.Mesh(
+    trackGeo,
+    new THREE.ShaderMaterial({
+      ...LAYER,
+      ...ADD,
+      uniforms: {
+        uProg: { value: 0 },
+        uIntro: { value: 0 },
+        uHead: { value: 0 },
+        uA: { value: COL.a },
+        uBc: { value: COL.b },
+        uDim: { value: COL.dim },
+        uCam: { value: new THREE.Vector3() },
+      },
+      vertexShader: 'varying vec3 vW; varying float vX; void main(){ vX = position.x; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: [
+        'uniform float uProg, uIntro, uHead; uniform vec3 uA, uBc, uDim, uCam; varying vec3 vW; varying float vX;',
+        LIGHT_OUT,
+        'float ln(float d, float w){ float aa = fwidth(d) + 1e-5; return 1.0 - smoothstep(w - aa, w + aa, d); }',
+        'void main(){',
+        '  float dist = length(vW - uCam);',
+        '  float fog = exp(-max(dist - 5.0, 0.0) * 0.11);',
+        '  float rails = ln(abs(abs(vX) - 0.34), 0.012);',
+        '  float zz = (-2.0 - vW.z) / 0.55;',
+        '  float idx = floor(zz);',
+        '  float f = fract(zz);',
+        '  float n = 28.0;',
+        '  float sl = ln(abs(f - 0.5) * 0.55, 0.03) * (1.0 - step(0.56, abs(vX))) * step(0.0, zz) * step(idx, n - 1.0);',
+        '  float lit = clamp(uProg * n - idx, 0.0, 1.0);',
+        '  vec3 scol = mix(uA, uBc, clamp(idx / n, 0.0, 1.0));',
+        '  float headZ = -2.0 - uProg * n * 0.55;',
+        '  float bz = (vW.z - headZ) / 0.7;',
+        '  float bump = exp(-bz * bz) * uHead;',
+        '  vec3 rgb = rails * (uDim * 0.3 + uA * bump * 1.3) + sl * (uDim * 0.1 + scol * lit * 0.8);',
+        '  gl_FragColor = lightOut(rgb * fog * uIntro);',
+        '}',
+      ].join('\n'),
+    }),
+  );
+  track.position.set(0, GROUND_Y, -10);
+  track.renderOrder = 1;
+  track.frustumCulled = false;
+  scene.add(track);
 
-  const ring = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), ringMaterial());
+  // ---------- logo: kruh a V se třemi vrstvami hloubky ----------
+  const logo = new THREE.Group();
+  scene.add(logo);
+
+  const ring = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.8, 2.8),
+    new THREE.ShaderMaterial({
+      ...LAYER,
+      ...ADD,
+      uniforms: { uR: { value: 0 }, uOp: { value: 0 }, uA: { value: COL.a } },
+      vertexShader: VERT_LOCAL,
+      fragmentShader: [
+        'uniform float uR, uOp; uniform vec3 uA; varying vec2 vP;',
+        LIGHT_OUT,
+        'void main(){',
+        '  float d = abs(length(vP) - uR);',
+        '  float line = exp(-d * d / (2.0 * 0.004 * 0.004)) * 0.55 + exp(-d * d / (2.0 * 0.03 * 0.03)) * 0.22;',
+        '  gl_FragColor = lightOut(mix(uA, vec3(1.0), 0.3) * line * uOp);',
+        '}',
+      ].join('\n'),
+    }),
+  );
   ring.position.set(RING_C.x, RING_C.y, -0.01);
   ring.renderOrder = 2;
-  scene.add(ring);
+  ring.frustumCulled = false;
+  logo.add(ring);
 
   const vGeo = new THREE.PlaneGeometry(2.2, 2.0);
   vGeo.translate(0, (V_L.y + V_B.y) / 2, 0);
-  const vMesh = new THREE.Mesh(vGeo, vMaterial());
-  vMesh.renderOrder = 3;
-  vMesh.frustumCulled = false;
-  scene.add(vMesh);
+  const vMat = (solid, shade) =>
+    new THREE.ShaderMaterial({
+      ...LAYER,
+      ...(solid ? PREMUL : ADD),
+      uniforms: {
+        uL: { value: V_L },
+        uB: { value: V_B },
+        uR: { value: V_R },
+        uDrawL: { value: 0 },
+        uDrawR: { value: 0 },
+        uGlow: { value: 0.8 },
+        uPulse: { value: 0 },
+        uPulseAmp: { value: 0 },
+        uFlash: { value: 0 },
+        uHeadL: { value: 0 },
+        uHeadR: { value: 0 },
+        uRadius: { value: 8 * K },
+        uSolid: { value: solid ? 1 : 0 },
+        uShade: { value: shade },
+        uOp: { value: 1 },
+        uA: { value: COL.a },
+        uBc: { value: COL.b },
+      },
+      vertexShader: VERT_LOCAL,
+      fragmentShader: [
+        'uniform vec2 uL, uB, uR;',
+        'uniform float uDrawL, uDrawR, uGlow, uPulse, uPulseAmp, uFlash, uHeadL, uHeadR, uRadius, uSolid, uShade, uOp;',
+        'uniform vec3 uA, uBc; varying vec2 vP;',
+        'float sd(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-8), 0.0, 1.0); return length(pa - ba * h); }',
+        'float g(float d, float s){ return exp(-d * d / (2.0 * s * s)); }',
+        'void main(){',
+        '  vec2 p = vP;',
+        '  vec2 hl = mix(uL, uB, uDrawL);',
+        '  vec2 hr = mix(uB, uR, uDrawR);',
+        '  float dL = uDrawL > 0.0 ? sd(p, uL, hl) : 1e3;',
+        '  float dR = uDrawR > 0.0 ? sd(p, uB, hr) : 1e3;',
+        '  float d = min(dL, dR);',
+        '  float aa = fwidth(d) + 1e-5;',
+        '  float body = 1.0 - smoothstep(uRadius - aa, uRadius + aa, d);',
+        '  vec2 ab = uR - uB;',
+        '  float s = clamp(dot(p - uB, ab) / dot(ab, ab), 0.0, 1.0);',
+        '  float behind = smoothstep(uPulse + 0.06, uPulse - 0.06, s);',
+        '  vec3 colR = mix(uA, mix(uA, uBc, s), behind);',
+        '  vec3 col = dL <= dR ? uA : colR;',
+        '  if (uSolid > 0.5) { float m = body * uOp; gl_FragColor = vec4(col * uShade * m, m); return; }',
+        '  float core = 1.0 - smoothstep(uRadius * 0.28 - aa, uRadius * 0.28 + aa, d);',
+        '  vec3 rgb = col * body * 0.95 + vec3(0.9, 0.96, 1.0) * core * 0.45;',
+        '  rgb += col * (g(d, 0.048) * 0.5 + g(d, 0.14) * 0.2) * uGlow;',
+        '  float k = (s - uPulse) / 0.07;',
+        '  rgb += mix(uBc, vec3(1.0), 0.4) * exp(-k * k) * uPulseAmp * g(dR, 0.045) * 1.4;',
+        '  float rl = length(p - hl), rr = length(p - hr), rf = length(p - uR);',
+        '  rgb += (uA * g(rl, 0.055) * 0.9 + vec3(1.0) * g(rl, 0.012)) * uHeadL;',
+        '  rgb += (uA * g(rr, 0.055) * 0.9 + vec3(1.0) * g(rr, 0.012)) * uHeadR;',
+        '  rgb += (mix(uBc, vec3(1.0), 0.3) * g(rf, 0.08) * 0.9 + vec3(1.0) * g(rf, 0.018)) * uFlash;',
+        '  rgb *= uOp;',
+        '  gl_FragColor = vec4(min(rgb, vec3(1.0)), clamp(max(rgb.r, max(rgb.g, rgb.b)), 0.0, 1.0));',
+        '}',
+      ].join('\n'),
+    });
+  const vLayers = [
+    { mesh: new THREE.Mesh(vGeo, vMat(true, 0.22)), z: -0.12, order: 3 },
+    { mesh: new THREE.Mesh(vGeo, vMat(true, 0.45)), z: -0.06, order: 4 },
+    { mesh: new THREE.Mesh(vGeo, vMat(false, 1)), z: 0, order: 5 },
+  ];
+  vLayers.forEach((l) => {
+    l.mesh.position.z = l.z;
+    l.mesh.renderOrder = l.order;
+    l.mesh.frustumCulled = false;
+    logo.add(l.mesh);
+  });
 
-  const line = new THREE.Mesh(new THREE.PlaneGeometry(LINE_W + 0.3, 0.12), lineMaterial());
+  // ---------- progress linka ----------
+  const line = new THREE.Mesh(
+    new THREE.PlaneGeometry(LINE_W + 0.3, 0.12),
+    new THREE.ShaderMaterial({
+      ...LAYER,
+      ...ADD,
+      uniforms: { uFill: { value: 0 }, uTrack: { value: 0 }, uHead: { value: 0 }, uOp: { value: 1 }, uW: { value: LINE_W }, uH: { value: 1.5 * K }, uA: { value: COL.a }, uBc: { value: COL.b } },
+      vertexShader: VERT_LOCAL,
+      fragmentShader: [
+        'uniform float uFill, uTrack, uHead, uOp, uW, uH; uniform vec3 uA, uBc; varying vec2 vP;',
+        LIGHT_OUT,
+        'void main(){',
+        '  float x = vP.x / uW + 0.5;',
+        '  float dy = abs(vP.y);',
+        '  float aa = fwidth(dy) + 1e-6;',
+        '  float m = (1.0 - smoothstep(uH - aa, uH + aa, dy)) * step(0.0, x) * step(x, 1.0);',
+        '  float fill = m * step(x, uFill);',
+        '  vec3 rgb = vec3(0.16) * m * uTrack * (1.0 - fill) + mix(uA, uBc, x) * fill;',
+        '  float r = length(vec2((x - uFill) * uW, vP.y));',
+        '  rgb += (mix(uA, uBc, uFill) * exp(-r * r / (2.0 * 0.04 * 0.04)) * 0.8 + vec3(1.0) * exp(-r * r / (2.0 * 0.009 * 0.009))) * uHead;',
+        '  gl_FragColor = lightOut(rgb * uOp);',
+        '}',
+      ].join('\n'),
+    }),
+  );
   line.position.set(0, LINE_Y, 0);
-  line.renderOrder = 4;
+  line.renderOrder = 6;
+  line.frustumCulled = false;
   scene.add(line);
 
-  let word = null, sub = null;
-  const fontsReady = document.fonts
-    ? Promise.race([
-        Promise.all([document.fonts.load(`700 ${WORD.size}px Barlow`), document.fonts.load(`500 ${SUB.size}px Barlow`)]),
-        new Promise((r) => setTimeout(r, 900)),
-      ])
-    : Promise.resolve();
-  fontsReady.then(() => {
+  // ---------- písmo: VAVIS po písmenech (Nunito 900), podtitulek ----------
+  const glyphMat = (tex, color) =>
+    new THREE.ShaderMaterial({
+      ...LAYER,
+      ...PREMUL,
+      uniforms: { uMap: { value: tex }, uColor: { value: color }, uOp: { value: 0 }, uBlur: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform sampler2D uMap; uniform vec3 uColor; uniform float uOp, uBlur; varying vec2 vUv; void main(){ float a = texture2D(uMap, vUv, uBlur).a * uOp; gl_FragColor = vec4(uColor * a, a); }',
+    });
+  const makeTex = (text, size, weight, spacing) => {
+    const S = 4;
+    const font = weight + ' ' + size * S + 'px Nunito, "Segoe UI", system-ui, sans-serif';
+    const c = document.createElement('canvas');
+    let ctx = c.getContext('2d');
+    ctx.font = font;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = spacing * S + 'px';
+    const adv = ctx.measureText(text).width / S;
+    c.width = Math.max(4, Math.ceil((adv + size * 0.6) * S));
+    c.height = Math.ceil(size * 1.4 * S);
+    ctx = c.getContext('2d');
+    ctx.font = font;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = spacing * S + 'px';
+    ctx.fillStyle = '#ffffff';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(text, size * 0.3 * S, size * 1.05 * S);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.NoColorSpace;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps = true;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return { tex, adv, w: c.width / S, h: c.height / S };
+  };
+  let letters = null;
+  let sub = null;
+  let disposed = false;
+  const buildText = () => {
     if (disposed) return;
-    word = buildText(WORD, renderer, scene, 5);
-    sub = buildText(SUB, renderer, scene, 5);
-  });
+    const word = 'VAVIS'.split('').map((ch) => makeTex(ch, 64, 900, 0));
+    const gap = 7;
+    const total = word.reduce((s, g) => s + g.adv, 0) + gap * (word.length - 1);
+    let cursor = -total / 2;
+    letters = word.map((g) => {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(g.w * K, g.h * K), glyphMat(g.tex, COL.text));
+      mesh.renderOrder = 7;
+      mesh.frustumCulled = false;
+      mesh.visible = false;
+      const cx = (cursor + g.adv / 2) * K;
+      cursor += g.adv + gap;
+      scene.add(mesh);
+      return { mesh, cx };
+    });
+    const sg = makeTex(SUBTITLE, 17, 700, 1.4);
+    const sm = new THREE.Mesh(new THREE.PlaneGeometry(sg.w * K, sg.h * K), glyphMat(sg.tex, COL.sub));
+    sm.renderOrder = 7;
+    sm.frustumCulled = false;
+    sm.visible = false;
+    scene.add(sm);
+    sub = { mesh: sm };
+  };
+  const fontsReady = document.fonts?.load
+    ? Promise.race([Promise.all([document.fonts.load('900 64px Nunito'), document.fonts.load('700 17px Nunito')]), new Promise((r) => setTimeout(r, 700))])
+    : Promise.resolve();
+  fontsReady.then(buildText, buildText);
 
   const v3 = new THREE.Vector3();
   const buf = new THREE.Vector2();
@@ -500,72 +433,96 @@ export function playSplash(opts = {}) {
   };
 
   function resize() {
-    const w = window.innerWidth, h = window.innerHeight;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.getDrawingBufferSize(buf);
     sky.material.uniforms.uRes.value.copy(buf);
-    particles.material.uniforms.uScale.value = buf.y / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
   }
   resize();
   window.addEventListener('resize', resize);
 
   function apply(t) {
-    const s = stateAt(t, reduced);
-    const vu = vMesh.material.uniforms;
-    vu.uDrawL.value = s.drawL; vu.uDrawR.value = s.drawR;
-    vu.uHeadL.value = s.headL; vu.uHeadR.value = s.headR;
-    vu.uPulse.value = s.pulse; vu.uPulseAmp.value = s.pulseAmp;
-    vu.uFlash.value = s.flash; vu.uGlow.value = s.glow;
-    vMesh.position.y = -V_LIFT * (1 - s.lift);
-
-    ring.material.uniforms.uR.value = s.ringR;
-    ring.material.uniforms.uOp.value = s.ringOp;
-
-    const lu = line.material.uniforms;
-    lu.uFill.value = s.fill; lu.uTrack.value = s.track; lu.uHead.value = s.head; lu.uOp.value = s.lineOp;
-
-    if (word) {
-      const clipY = s.clip ? sy(WORD.baseline + 2) : -1e3;
-      word.forEach((g, i) => {
-        const l = s.letters[i];
-        placeGlyph(g, WORD, l.dx, l.dy, l.z, l.s);
-        g.mat.uniforms.uOp.value = l.op;
-        g.mat.uniforms.uBlur.value = l.blur;
-        g.mat.uniforms.uClipY.value = clipY;
-        g.mesh.visible = l.op > 0.001;
-      });
-      sub.forEach((g, i) => {
-        const c = s.sub[i];
-        placeGlyph(g, SUB, 0, c.dy, 0, 1);
-        g.mat.uniforms.uOp.value = c.op;
-        g.mat.uniforms.uBlur.value = c.blur;
-        g.mesh.visible = c.op > 0.001;
-      });
-    }
-
-    camera.position.set(0, s.camY, s.camZ);
-    camera.rotation.set(0, s.rotY, 0);
+    const s = stateAt(t);
+    // kamera: natočení (yaw −0,3 rad), které se do 1,5 s srovná, pak průlet po trati bránou V
+    const settle = ease.outCubic(seg(t, 0, 1.5));
+    const fly = seg(t, 2.4, 2.95);
+    const flyA = ease.inOutCubic(seg(t, 2.35, 2.7));
+    const yaw = -0.3 * (1 - settle) * (1 - flyA);
+    const pitch = 0.1 * (1 - settle);
+    const dist = fly > 0 ? 5.9 * Math.pow(0.18 / 5.9, ease.inQuad(fly)) : CAM_D - 0.1 * seg(t, 0, 2.35);
+    camera.position.set(dist * Math.sin(yaw) * Math.cos(pitch), AIM_Y + dist * Math.sin(pitch), dist * Math.cos(yaw) * Math.cos(pitch));
+    camera.lookAt(0, AIM_Y, 0);
     camera.updateMatrixWorld();
 
+    logo.position.y = -LIFT * (1 - s.lift);
+    ring.material.uniforms.uR.value = s.ringR;
+    ring.material.uniforms.uOp.value = s.ringOp;
+    vLayers.forEach((l) => {
+      const u = l.mesh.material.uniforms;
+      u.uDrawL.value = s.drawL;
+      u.uDrawR.value = s.drawR;
+      u.uHeadL.value = s.headL;
+      u.uHeadR.value = s.headR;
+      u.uPulse.value = s.pulse;
+      u.uPulseAmp.value = s.pulseAmp;
+      u.uFlash.value = s.flash;
+      u.uGlow.value = s.glow;
+    });
+
+    const lu = line.material.uniforms;
+    lu.uFill.value = s.fill;
+    lu.uTrack.value = s.track;
+    lu.uHead.value = s.head;
+    lu.uOp.value = s.lineOp;
+
+    const tu = track.material.uniforms;
+    tu.uProg.value = s.fill;
+    tu.uIntro.value = s.trackIntro;
+    tu.uHead.value = s.head;
+    tu.uCam.value.copy(camera.position);
+    track.position.x = -2.4 * (1 - ease.outCubic(seg(t, 1.05, 1.6)));
+
+    if (letters) {
+      letters.forEach((g, i) => {
+        const st = 1.05 + 0.04 * i;
+        const p = seg(t, st, st + 0.38);
+        const e = ease.outExpo(p);
+        const dir = i - 2;
+        g.mesh.position.set(g.cx + dir * 0.02 * (1 - e) + dir * 0.28 * s.exitQ, WORD_Y - 0.08 * (1 - e), -1.4 * (1 - e) + (0.6 + 0.3 * Math.abs(dir)) * s.exitQ);
+        const op = clamp01(p * 3) * (1 - s.exitQ);
+        g.mesh.material.uniforms.uOp.value = op;
+        g.mesh.material.uniforms.uBlur.value = (1 - e) * 2 + s.exitQ * 3;
+        g.mesh.visible = op > 0.001;
+      });
+    }
+    if (sub) {
+      const p = seg(t, 1.17, 1.47);
+      const op = p * (1 - seg(t, 2.35, 2.5));
+      sub.mesh.position.set(0, SUB_Y - 0.035 * (1 - ease.outCubic(p)), 0);
+      sub.mesh.material.uniforms.uOp.value = op;
+      sub.mesh.material.uniforms.uBlur.value = (1 - p) * 3;
+      sub.mesh.visible = op > 0.001;
+    }
+
     const su = sky.material.uniforms;
-    su.uTime.value = t;
     su.uPortal.value = s.portal;
-    const ly = vMesh.position.y;
+    su.uGlow.value = s.glow * Math.max(s.drawL, 0.0001);
+    const ly = logo.position.y;
     project(V_L.x, V_L.y + ly, su.uT0.value);
     project(V_R.x, V_R.y + ly, su.uT1.value);
     project(V_B.x, V_B.y + ly, su.uT2.value);
+    project(RING_C.x, RING_C.y + ly, su.uHalo.value);
 
-    particles.material.uniforms.uTime.value = t;
-    root.style.transform = `scale(${s.overlayScale})`;
-    root.style.opacity = String(s.overlayOp);
+    const o = s.overlay;
+    root.style.transform = `scale(${1 + 0.03 * ease.outCubic(o)})`;
+    root.style.opacity = String(1 - o * o);
   }
 
-  let disposed = false;
   let raf = 0;
   let timer = 0;
-  const audio = sound && freezeAt == null ? startAudio() : null;
 
   return new Promise((resolve) => {
     function finish() {
@@ -574,7 +531,7 @@ export function playSplash(opts = {}) {
       cancelAnimationFrame(raf);
       clearTimeout(timer);
       window.removeEventListener('resize', resize);
-      audio?.close();
+      window.removeEventListener('keydown', onKey, true);
       scene.traverse((o) => {
         o.geometry?.dispose();
         if (o.material) {
@@ -589,6 +546,20 @@ export function playSplash(opts = {}) {
       window.dispatchEvent(new CustomEvent('vavis:splash-done'));
       resolve();
     }
+    // přeskočení klikem nebo klávesou (ne při kontrole snímku)
+    function onKey(e) {
+      if (e.repeat) return;
+      e.preventDefault();
+      e.stopPropagation();
+      finish();
+    }
+    if (freezeAt == null) {
+      root.addEventListener('click', (e) => {
+        e.stopPropagation();
+        finish();
+      });
+      window.addEventListener('keydown', onKey, true);
+    }
 
     if (signal) {
       if (signal.aborted) return finish();
@@ -601,8 +572,7 @@ export function playSplash(opts = {}) {
       if (!t0) t0 = now;
       const t = freezeAt != null ? freezeAt : (now - t0) / 1000;
       if (freezeAt == null && t >= DURATION) return finish();
-      audio?.tick(t);
-      apply(t);
+      apply(Math.max(0, t));
       renderer.render(scene, camera);
       if (!root.classList.contains('is-live')) {
         root.classList.add('is-live');

@@ -1,8 +1,7 @@
-// Úvodní animace po spuštění aplikace: podpis Gugu (1,5 s), pak 3D V se znělkou (gong G–E–C).
-// Obraz V: 3D animace z motionclaude/vavis-loading (three.js, splash3d.js), tóny sedí na 0,05 / 0,55 / 1,05 s.
+// Úvodní animace po spuštění aplikace: podpis Gugu (1,5 s), pak brána nad tratí se znělkou (gong G–E–C).
+// Obraz: brána nad tratí v paletě Gugu (three.js, splash3d.js, návrh gugu-intro/VAVIS-intro-3D), tóny sedí na 0,05 / 0,55 / 1,05 s.
 import { useEffect, useRef, useState } from "react";
-import "@fontsource/barlow/500.css";
-import "@fontsource/barlow/700.css";
+import "@fontsource/nunito/700.css";
 import gongUrl from "@/assets/splash-gong.wav";
 import { SignatureMascot } from "./Mascot";
 import { cx } from "./ui";
@@ -50,16 +49,16 @@ export function Splash({ onDone }: { onDone: () => void }) {
       setTimeout(res, 800);
     });
 
-    // Animace startuje ve chvíli, kdy začne hrát zvuk (nebo hned, když zvuk nejde).
+    // Znělka startuje s prvním vykresleným snímkem – kompilace shaderů může trvat i vteřinu a tóny by předběhly obraz.
     Promise.all([module, ready, sigDone])
       .then(async ([{ playSplash }]) => {
         if (ctrl.signal.aborted) return;
-        await audio.play().catch(() => undefined);
-        if (ctrl.signal.aborted) return;
         await playSplash({
-          sound: false,
           signal: ctrl.signal,
-          onLive: () => setPhase("live"),
+          onLive: () => {
+            void audio.play().catch(() => undefined);
+            setPhase("live");
+          },
         });
         if (ctrl.signal.aborted) return;
         finished = true;
@@ -82,7 +81,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
   if (phase === "live") return null;
   const cover = (
     <div
-      className="fixed inset-0 z-[2147483001] bg-[#070E20]"
+      className="fixed inset-0 z-[2147483001] bg-c-bg"
       aria-hidden="true"
     />
   );
