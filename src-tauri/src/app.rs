@@ -82,6 +82,7 @@ pub fn start() -> AppState {
     }
     engine.send(EngineMsg::Action(Action::SetGpsPredict { value: settings.gps_predict }));
     engine.send(EngineMsg::Action(Action::SetLiveDelay { value: settings.live_delay }));
+    engine.send(EngineMsg::Action(Action::SetPanelFade { value: settings.panel_fade }));
     engine.send(EngineMsg::Action(Action::SetRandomRequest { one_in: settings.random_request.one_in() }));
     let feed = VavisFeed::spawn(settings.ws_url.clone(), traindata_path(&vavis), engine.clone());
     let raildriver = RailDriver::spawn(settings.dll_path.clone(), engine.clone());
@@ -167,6 +168,9 @@ pub fn save_settings(app: tauri::AppHandle, state: St, settings: Settings) -> Re
     }
     if settings.random_request != old.random_request {
         state.engine.send(EngineMsg::Action(Action::SetRandomRequest { one_in: settings.random_request.one_in() }));
+    }
+    if settings.panel_fade != old.panel_fade {
+        state.engine.send(EngineMsg::Action(Action::SetPanelFade { value: settings.panel_fade }));
     }
     if settings.live_delay != old.live_delay {
         state.engine.send(EngineMsg::Action(Action::SetLiveDelay { value: settings.live_delay }));

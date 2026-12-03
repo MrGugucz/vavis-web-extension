@@ -64,6 +64,7 @@ export interface Settings {
   dllPath: string | null;
   gpsPredict: boolean;
   liveDelay: boolean;
+  panelFade: boolean;
   audioDevice: string | null;
   lanIp: string | null;
   checkUpdates: boolean;

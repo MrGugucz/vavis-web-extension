@@ -99,6 +99,8 @@ pub struct Settings {
     pub gps_predict: bool,
     /// Průběžně odhadovat zpoždění mezi stanicemi podle GPS.
     pub live_delay: bool,
+    /// Plynulé přepínání obrazovek panelu ČD (zmizí a objeví se, bez prolínání).
+    pub panel_fade: bool,
     pub audio_device: Option<String>,
     pub lan_ip: Option<IpAddr>,
     /// Při spuštění zkontrolovat novou verzi na GitHubu (jen upozorní, nic neinstaluje samo).
@@ -119,6 +121,7 @@ impl Default for Settings {
             dll_path: None,
             gps_predict: true,
             live_delay: true,
+            panel_fade: false,
             audio_device: None,
             lan_ip: None,
             check_updates: true,

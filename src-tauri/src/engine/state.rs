@@ -128,6 +128,7 @@ pub enum Action {
     SetGpsPredict { value: bool },
     /// Průběžně odhadovat zpoždění mezi stanicemi podle polohy z GPS.
     SetLiveDelay { value: bool },
+    SetPanelFade { value: bool },
     /// Náhodný cestující: u zastávky na znamení zmáčkne signalizaci s pravděpodobností 1/N (None = vypnuto).
     SetRandomRequest { one_in: Option<u32> },
     SetWsUrl { value: String },
@@ -210,6 +211,8 @@ pub struct VavisState {
     pub game_time_at: Option<i64>,
     /// Průběžný odhad zpoždění podle GPS (zapnuto v Nastavení).
     pub live_delay: bool,
+    /// Panel ČD mění obrazovky plynule: starý obsah zmizí, nový se objeví (pro stream).
+    pub panel_fade: bool,
     /// Vyhlazený odhad (min) a úsek, ke kterému patří.
     #[serde(skip)]
     pub live_delay_est: Option<(String, f64)>,
@@ -267,6 +270,7 @@ impl Default for VavisState {
             game_offset_s: None,
             game_time_at: None,
             live_delay: true,
+            panel_fade: false,
             live_delay_est: None,
             live_delay_at: 0,
             random_one_in: None,
@@ -400,6 +404,7 @@ impl VavisState {
                 }
             }
             Action::SetGpsPredict { value } => self.gps_predict = value,
+            Action::SetPanelFade { value } => self.panel_fade = value,
             Action::SetLiveDelay { value } => {
                 self.live_delay = value;
                 self.live_delay_est = None;

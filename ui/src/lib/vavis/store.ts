@@ -80,6 +80,8 @@ export interface Snapshot {
   requestPressed: boolean;
   /** Signalizaci zmáčkl náhodný cestující. */
   requestRandom: boolean;
+  /** Panel mění obrazovky plynule (zmizí → objeví se). */
+  panelFade: boolean;
   routeStatus: "idle" | "loading" | "ready" | "error";
   routeError: string | null;
   initialDelayMin: number;
@@ -144,6 +146,7 @@ const EMPTY: VavisStore = {
   requestOverride: null,
   requestPressed: false,
   requestRandom: false,
+  panelFade: false,
   routeStatus: "idle",
   routeError: null,
   initialDelayMin: 10,

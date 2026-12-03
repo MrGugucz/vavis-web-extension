@@ -43,6 +43,7 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
         requestKeyMode: x.requestKeyMode ?? "toggle",
         randomRequest: x.randomRequest ?? { enabled: false, oneIn: 3 },
         liveDelay: x.liveDelay ?? true,
+        panelFade: x.panelFade ?? false,
       };
       setForm(full);
       setSaved(full);
@@ -207,6 +208,15 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
               ))}
             </select>
           </Field>
+        </Section>
+
+        <Section title="Panel ČD">
+          <Switch
+            checked={form.panelFade}
+            onChange={(v) => set("panelFade", v)}
+            label="Plynulé přepínání obrazovek"
+            hint="Text, který se mění, nejdřív zmizí a pak se objeví nový. Klidnější pro stream, platí i v OBS."
+          />
         </Section>
 
         <Section title="Náhodný cestující">

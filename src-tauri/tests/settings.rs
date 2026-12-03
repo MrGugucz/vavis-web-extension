@@ -46,3 +46,15 @@ fn random_request_defaults_off_and_maps_to_engine_value() {
     let s: Settings = serde_json::from_str(r#"{"randomRequest":{"enabled":true,"oneIn":4}}"#).unwrap();
     assert_eq!(s.random_request.one_in(), Some(4));
 }
+
+#[test]
+fn panel_fade_defaults_off_and_reaches_snapshot() {
+    use vavis_web_extension::engine::state::{Action, VavisState};
+    let s: Settings = serde_json::from_str("{}").unwrap();
+    assert!(!s.panel_fade);
+    let s: Settings = serde_json::from_str(r#"{"panelFade":true}"#).unwrap();
+    assert!(s.panel_fade);
+    let mut st = VavisState::default();
+    st.apply(Action::SetPanelFade { value: true }, None, vavis_web_extension::model::Now { epoch_ms: 0, day_sec: 0.0 });
+    assert_eq!(serde_json::to_value(&st).unwrap()["panelFade"], true);
+}
