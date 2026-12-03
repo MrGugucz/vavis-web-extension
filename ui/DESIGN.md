@@ -88,7 +88,7 @@ zůstávají ve vykání.
 
 ## Úvodní animace
 
-Podpis Gugu (1,5 s: maskot otevře oči, „gugu.“ se dokreslí, dopadne tečka), prolnutí 450 ms, pak brána nad tratí v paletě Gugu (`control/splash3d.js`, návrh `gugu-intro/project/VAVIS-intro-3D.dc.html`) se znělkou od prvního snímku (`control/Splash.tsx`). Klik nebo klávesa podpis přeskočí.
+Podpis Gugu (1,5 s: maskot otevře oči, „gugu.“ se dokreslí, dopadne tečka), prolnutí 450 ms, pak brána nad tratí v paletě Gugu (`control/splash3d.js`, návrh `gugu-intro/project/VAVIS-intro-3D.dc.html`) se znělkou od prvního snímku (`control/Splash.tsx`). Klávesa úvod přeskočí, klik ne (bez tlačítka Přeskočit).
 
 ## Animace
 

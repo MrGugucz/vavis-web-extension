@@ -1,4 +1,4 @@
-// Maskot Gugu jako inline SVG, aby šly animovat jeho části (oči, zorničky, „z“).
+// Wlšek – maskot Gugu – jako inline SVG, aby šly animovat jeho části (oči, zorničky, „z“).
 // Smyčky mají třídu gg-loop – stojí, když okno aplikace není aktivní (viz useAwayPause).
 import { useEffect } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -83,7 +83,7 @@ function Face({ kind }: { kind: MascotKind }) {
   }
 }
 
-const LABELS: Record<MascotKind, string> = { watch: "Maskot hlídá", oops: "Maskot jejda", you: "Maskot kouká na tebe", sleep: "Maskot spí" };
+const LABELS: Record<MascotKind, string> = { watch: "Wlšek hlídá", oops: "Wlšek: jejda", you: "Wlšek kouká na tebe", sleep: "Wlšek spí" };
 
 /** Maskot s klidnou smyčkou podle nálady. */
 export function Mascot({ kind, size = 96 }: { kind: MascotKind; size?: number }) {

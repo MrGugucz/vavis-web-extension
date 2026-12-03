@@ -16,7 +16,7 @@
  *   0,05 G4 levé rameno | 0,55 E4 pravé rameno + pulz | 1,05 C4 + C5 kruh, zdvih V, VAVIS po písmenech,
  *   trať přijede zleva | 1,17 Web Extension | 1,50–2,35 progress linka rozsvěcí pražce |
  *   2,35–3,00 scale 1,00 → 1,03 a zprůhlednění, kamera projede po trati otvorem V.
- *   Ve 3,00 s je překryv odstraněn a dashboard přijímá vstup. Klik nebo klávesa úvod přeskočí.
+ *   Ve 3,00 s je překryv odstraněn a dashboard přijímá vstup. Klávesa úvod přeskočí, klik ne.
  */
 import * as THREE from 'three';
 
@@ -26,13 +26,10 @@ const SUBTITLE = 'Web Extension';
 const P = { bg: '#1d1c1a', c0: '#2a2825', c1: '#1d1c1a', c2: '#121110', a: '#22c3e6', b: '#f26b1d', text: '#edeae5', sub: '#a8a29c', dim: '#7a756f' };
 
 const STYLE = `
-.vavis-splash{position:fixed;inset:0;z-index:2147483000;background:${P.bg};transform-origin:50% 50%;will-change:transform,opacity;contain:strict;cursor:pointer}
+.vavis-splash{position:fixed;inset:0;z-index:2147483000;background:${P.bg};transform-origin:50% 50%;will-change:transform,opacity;contain:strict}
 .vavis-splash.is-live{background:transparent}
 .vavis-splash canvas{display:block;width:100%;height:100%}
 .vavis-splash .vavis-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.vavis-splash .vavis-skip{position:absolute;right:24px;bottom:24px;font:600 13px/1 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;height:36px;padding:0 16px;border-radius:10px;border:1px solid #7a756f;background:#2e2c29;color:#edeae5;cursor:pointer;transition:background 120ms cubic-bezier(.2,.8,.2,1)}
-.vavis-splash .vavis-skip:hover{background:#38352f}
-.vavis-splash .vavis-skip:focus-visible{outline:2px solid #ff8a47;outline-offset:2px}
 `;
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -103,17 +100,12 @@ export function playSplash(opts = {}) {
   root.className = 'vavis-splash';
   root.setAttribute('role', 'status');
   root.innerHTML = '<span class="vavis-sr">Načítání VAVIS Web Extension</span>';
-  const skipBtn = document.createElement('button');
-  skipBtn.type = 'button';
-  skipBtn.className = 'vavis-skip';
-  skipBtn.textContent = 'Přeskočit';
   parent.appendChild(root);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   root.appendChild(renderer.domElement);
-  root.appendChild(skipBtn);
 
   const COL = { a: hex(P.a), b: hex(P.b), text: hex(P.text), sub: hex(P.sub), dim: hex(P.dim), c0: hex(P.c0), c1: hex(P.c1), c2: hex(P.c2) };
 
@@ -546,7 +538,7 @@ export function playSplash(opts = {}) {
       window.dispatchEvent(new CustomEvent('vavis:splash-done'));
       resolve();
     }
-    // přeskočení klikem nebo klávesou (ne při kontrole snímku)
+    // přeskočení klávesou (ne při kontrole snímku); klik úvod nepřeskakuje
     function onKey(e) {
       if (e.repeat) return;
       e.preventDefault();
@@ -554,10 +546,6 @@ export function playSplash(opts = {}) {
       finish();
     }
     if (freezeAt == null) {
-      root.addEventListener('click', (e) => {
-        e.stopPropagation();
-        finish();
-      });
       window.addEventListener('keydown', onKey, true);
     }
 

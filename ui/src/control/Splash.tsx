@@ -6,7 +6,7 @@ import gongUrl from "@/assets/splash-gong.wav";
 import { SignatureMascot } from "./Mascot";
 import { cx } from "./ui";
 
-/** Podpis Gugu před 3D V (maskot, mrknutí, „gugu.“, dopad tečky). Klik nebo klávesa ho přeskočí. */
+/** Podpis Gugu před 3D V (maskot, mrknutí, „gugu.“, dopad tečky). Klávesa ho přeskočí, klik ne. */
 const SIG_MS = 1500;
 /** Prolnutí podpisu do tmavého pozadí 3D V (místo střihu). */
 const FADE_MS = 450;
@@ -28,12 +28,10 @@ export function Splash({ onDone }: { onDone: () => void }) {
     const sigDone = new Promise<void>((res) => {
       const done = () => {
         clearTimeout(t);
-        window.removeEventListener("pointerdown", done, true);
         window.removeEventListener("keydown", done, true);
         res();
       };
       const t = setTimeout(done, SIG_MS);
-      window.addEventListener("pointerdown", done, true);
       window.addEventListener("keydown", done, true);
       ctrl.signal.addEventListener("abort", done);
     }).then(async () => {
