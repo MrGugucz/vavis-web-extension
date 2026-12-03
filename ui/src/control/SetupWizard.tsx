@@ -19,7 +19,7 @@ const KEYS: [string, string][] = [
 
 function Status({ tone, children }: { tone: "ok" | "warn" | "bad" | "off"; children: ReactNode }) {
   return (
-    <p className="m-0 flex items-start gap-2 rounded-[7px] border border-c-line bg-c-raised px-3 py-2 text-[13px]">
+    <p className="m-0 flex items-start gap-2 rounded-[10px] border border-c-line bg-c-raised px-3 py-2 text-[13px]">
       <span className="mt-1.5">
         <Dot tone={tone} />
       </span>
@@ -181,7 +181,7 @@ export function SetupWizard({ onClose }: { onClose: () => void }) {
             </p>
             {net.serverError ? <Status tone="bad">{net.serverError}</Status> : null}
           </div>
-          {net.qrSvg ? <div className="size-36 overflow-hidden rounded-[7px] bg-white p-1 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: net.qrSvg }} /> : null}
+          {net.qrSvg ? <div className="size-36 overflow-hidden rounded-[10px] bg-white p-1 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: net.qrSvg }} /> : null}
         </div>
       ) : (
         <p className="m-0 text-c-muted">Načítám…</p>
@@ -206,7 +206,7 @@ export function SetupWizard({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
-      <div className="flex max-h-full w-full max-w-[600px] flex-col gap-5 overflow-auto rounded-[14px] border border-c-line bg-c-panel p-6 shadow-[0_24px_64px_rgba(0,0,0,.5)]">
+      <div className="flex max-h-full w-full max-w-[600px] flex-col gap-5 overflow-auto rounded-[14px] border border-c-line bg-c-panel p-6">
         <div className="flex flex-col gap-3">
           <div className="flex gap-1.5" aria-hidden="true">
             {STEPS.map((_, i) => (
@@ -214,7 +214,7 @@ export function SetupWizard({ onClose }: { onClose: () => void }) {
             ))}
           </div>
           <div className="flex items-baseline justify-between">
-            <h2 id="wizard-title" className="m-0 text-[20px] font-semibold">
+            <h2 id="wizard-title" className="m-0 font-[family-name:var(--font-display)] text-[22px] font-black">
               {step === 0 ? "Vítej ve VAVIS Web Extension" : STEPS[step]}
             </h2>
             <span className="text-[12px] text-c-muted tnum">
@@ -237,7 +237,7 @@ export function SetupWizard({ onClose }: { onClose: () => void }) {
             </Btn>
           )}
           <span className="flex-1" />
-          <Btn variant="primary" onClick={() => (last ? void finish() : setStep(step + 1))}>
+          <Btn variant="act" onClick={() => (last ? void finish() : setStep(step + 1))}>
             {last ? (
               <>
                 <Check /> Začít

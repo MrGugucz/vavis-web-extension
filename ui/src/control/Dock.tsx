@@ -19,17 +19,17 @@ function Key({ k, icon, label, sub, on, primary, disabled, title, onPress, grow 
       onClick={onPress}
       style={{ flexGrow: grow }}
       className={cx(
-        "flex basis-0 min-w-0 flex-col justify-between gap-1.5 rounded-[10px] border px-3 py-2.5 text-left transition-[border-color,background-color,filter] duration-150 ease-out cursor-pointer",
+        "flex basis-0 min-w-0 flex-col justify-between gap-1.5 rounded-[10px] border px-3 py-2.5 text-left transition-[border-color,background-color,filter,transform] duration-[120ms] ease-out cursor-pointer active:translate-y-px",
         "disabled:opacity-40 disabled:cursor-not-allowed [&_svg]:size-[18px]",
-        primary ? "bg-c-accent border-c-accent text-c-accent-ink hover:brightness-110" : on ? "bg-c-on border-c-accent" : "bg-c-raised border-c-line hover:border-c-hover",
+        primary ? "bg-c-act border-c-act text-c-act-ink hover:brightness-105" : on ? "bg-c-on border-c-accent" : "bg-c-raised border-c-hover hover:bg-c-raised-hover",
       )}
     >
-      <span className={cx("flex items-center justify-between", primary ? "text-c-accent-ink" : "text-c-muted")}>
+      <span className={cx("flex items-center justify-between", primary ? "text-c-act-ink" : on ? "text-c-ok" : "text-c-muted")}>
         {icon}
         <Kbd>{k}</Kbd>
       </span>
       <span className="truncate text-[15px] font-semibold leading-tight">{label}</span>
-      {sub ? <span className={cx("truncate text-[12px] leading-tight", primary ? "text-c-accent-ink/80" : "text-c-muted")}>{sub}</span> : null}
+      {sub ? <span className={cx("truncate text-[12px] leading-tight", primary ? "text-c-act-ink/80" : on ? "text-c-ok" : "text-c-muted")}>{sub}</span> : null}
     </button>
   );
 }
@@ -141,7 +141,7 @@ export function Dock({ onOpenMessages }: { onOpenMessages: () => void }) {
           onPress={() => actions.current.pin()}
         />
         {pinOpen ? (
-          <div role="menu" className="absolute bottom-[calc(100%+8px)] right-0 w-64 rounded-[10px] border border-c-line bg-c-panel p-1.5 shadow-[0_12px_32px_rgba(0,0,0,.45)]">
+          <div role="menu" className="absolute bottom-[calc(100%+8px)] right-0 w-64 rounded-[14px] border border-c-line bg-c-panel p-1.5">
             {PIN_OPTIONS.map((k) => (
               <button
                 key={k ?? "auto"}
@@ -152,7 +152,7 @@ export function Dock({ onOpenMessages }: { onOpenMessages: () => void }) {
                   void sendAction({ type: "setPinnedScreen", value: k });
                   setPinOpen(false);
                 }}
-                className={cx("block w-full rounded-[7px] px-3 py-2 text-left text-[13.5px] cursor-pointer hover:bg-c-raised", s.pinnedScreen === k && "text-c-accent font-semibold")}
+                className={cx("block w-full rounded-[8px] px-3 py-2 text-left text-[13.5px] cursor-pointer hover:bg-c-raised", s.pinnedScreen === k && "text-c-ok font-semibold")}
               >
                 {k ? SCREEN_LABELS[k] : "Automatická rotace"}
               </button>

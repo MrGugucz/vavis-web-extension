@@ -40,7 +40,7 @@ export function RideControls() {
         />
         {sim ? (
           <>
-            <Btn variant={s.running ? "default" : "primary"} disabled={noTrain} onClick={() => sendAction({ type: "setRunning", value: !s.running })}>
+            <Btn variant="default" disabled={noTrain} onClick={() => sendAction({ type: "setRunning", value: !s.running })}>
               {s.running ? <Pause /> : <Play />}
               {s.running ? "Pauza" : "Jet"}
             </Btn>
@@ -110,7 +110,7 @@ export function RideControls() {
             {s.mode === "auto" ? (
               <Switch checked={s.catchUp} onChange={(v) => sendAction({ type: "setCatchUp", value: v })} label="Dohánět zpoždění" hint="cíl = plán" />
             ) : (
-              <label className="flex items-center gap-2 rounded-[7px] border border-c-line bg-c-raised px-3 text-[13px]">
+              <label className="flex items-center gap-2 rounded-[10px] border border-c-line bg-c-raised px-3 text-[13px]">
                 <input
                   type="range"
                   min={0}

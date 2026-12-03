@@ -1,17 +1,18 @@
-// Základní prvky ovládání (tlačítko, přepínač, pole, segmenty). Barvy viz ui/DESIGN.md.
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+// Základní prvky ovládání podle Gugu „Dvě oči“ (tlačítko, přepínač, pole, segmenty, oči). Barvy viz ui/DESIGN.md.
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
 }
 
-type Variant = "default" | "primary" | "ghost" | "danger";
+/** `act` = oranžové tlačítko, nejvýš jedno na obrazovku (v okně je to F1 v doku). */
+type Variant = "default" | "act" | "ghost" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
-  default: "bg-c-raised border-c-line hover:border-c-hover",
-  primary: "bg-c-accent border-c-accent text-c-accent-ink font-semibold hover:brightness-110",
+  default: "bg-c-raised border-c-hover hover:bg-c-raised-hover",
+  act: "bg-c-act border-c-act text-c-act-ink hover:brightness-105",
   ghost: "bg-transparent border-transparent text-c-muted hover:text-c-text hover:bg-c-raised",
-  danger: "bg-c-raised border-c-line text-c-bad hover:border-c-bad",
+  danger: "bg-c-alarm border-c-alarm text-[#1d0b09] hover:brightness-105",
 };
 
 export function Btn({ variant = "default", className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
@@ -20,7 +21,7 @@ export function Btn({ variant = "default", className, ...p }: ButtonHTMLAttribut
       type="button"
       {...p}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-[7px] border px-3 py-[7px] text-[14px] transition-[border-color,background-color,filter] duration-150 ease-out",
+        "inline-flex items-center justify-center gap-2 rounded-[10px] border px-3 py-[7px] text-[14px] font-semibold transition-[border-color,background-color,filter,transform] duration-[120ms] ease-out active:translate-y-px",
         "disabled:opacity-40 disabled:pointer-events-none cursor-pointer [&_svg]:size-4 [&_svg]:shrink-0",
         VARIANTS[variant],
         className,
@@ -29,7 +30,7 @@ export function Btn({ variant = "default", className, ...p }: ButtonHTMLAttribut
   );
 }
 
-/** Přepínač s popiskem (zapnuto = akcent). */
+/** Přepínač s popiskem (zapnuto = modré oko: aplikace to hlídá). */
 export function Switch({ checked, onChange, label, hint, disabled, title }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; hint?: ReactNode; disabled?: boolean; title?: string }) {
   return (
     <button
@@ -40,17 +41,16 @@ export function Switch({ checked, onChange, label, hint, disabled, title }: { ch
       title={title}
       onClick={() => onChange(!checked)}
       className={cx(
-        "flex items-center justify-between gap-3 rounded-[7px] border px-3 py-2 text-left transition-colors duration-150 cursor-pointer",
+        "flex items-center justify-between gap-3 rounded-[10px] border border-c-line bg-c-raised px-3 py-2 text-left transition-colors duration-150 cursor-pointer hover:bg-c-raised-hover",
         "disabled:opacity-40 disabled:cursor-not-allowed",
-        checked ? "bg-c-on border-c-accent" : "bg-c-raised border-c-line hover:border-c-hover",
       )}
     >
       <span className="flex flex-col min-w-0">
         <span className="text-[13.5px] leading-tight">{label}</span>
         {hint ? <span className="text-[12px] text-c-muted leading-tight">{hint}</span> : null}
       </span>
-      <span className={cx("relative h-5 w-9 shrink-0 rounded-full transition-colors duration-150", checked ? "bg-c-accent" : "bg-c-line")}>
-        <span className={cx("absolute top-0.5 size-4 rounded-full bg-white transition-[left] duration-150 ease-out", checked ? "left-[18px]" : "left-0.5")} />
+      <span className={cx("relative h-5 w-9 shrink-0 rounded-full border transition-colors duration-150", checked ? "border-c-accent bg-c-accent" : "border-c-hover bg-transparent")}>
+        <span className={cx("absolute top-[1px] size-4 rounded-full transition-[left] duration-150 ease-out", checked ? "left-[17px] bg-c-accent-ink" : "left-[1px] bg-c-hover")} />
       </span>
     </button>
   );
@@ -67,7 +67,7 @@ export function Field({ label, children, className }: { label: ReactNode; childr
 
 export function Segmented<T extends string | number>({ value, options, onChange, disabled, label }: { value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; disabled?: boolean; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cx("inline-flex rounded-[8px] border border-c-line bg-c-raised p-0.5", disabled && "opacity-40 pointer-events-none")}>
+    <div role="radiogroup" aria-label={label} className={cx("inline-flex rounded-[10px] border border-c-hover bg-c-raised p-0.5", disabled && "opacity-40 pointer-events-none")}>
       {options.map((o) => (
         <button
           key={String(o.value)}
@@ -76,8 +76,8 @@ export function Segmented<T extends string | number>({ value, options, onChange,
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
           className={cx(
-            "rounded-[6px] px-3 py-[5px] text-[13.5px] transition-colors duration-150 cursor-pointer whitespace-nowrap",
-            o.value === value ? "bg-c-accent text-c-accent-ink font-semibold" : "text-c-muted hover:text-c-text",
+            "rounded-[8px] px-3 py-[5px] text-[13.5px] transition-colors duration-150 cursor-pointer whitespace-nowrap",
+            o.value === value ? "bg-c-on text-c-ok font-semibold" : "text-c-muted hover:text-c-text",
           )}
         >
           {o.label}
@@ -99,9 +99,47 @@ export function Section({ title, children, actions }: { title: ReactNode; childr
   );
 }
 
+/** Tečka stavu jednoho připojení: hlídá (modrá) / čeká na tebe (oranžová) / chyba / vypnuto. */
 export function Dot({ tone }: { tone: "ok" | "warn" | "bad" | "off" }) {
-  const c = { ok: "bg-c-ok", warn: "bg-c-warn", bad: "bg-c-bad", off: "bg-c-line" }[tone];
+  const c = { ok: "bg-c-accent", warn: "bg-c-act", bad: "bg-c-alarm", off: "bg-c-eye-off" }[tone];
   return <span aria-hidden className={cx("inline-block size-2 rounded-full shrink-0", c)} />;
+}
+
+export type EyesState = "off" | "watch" | "you" | "live" | "error";
+
+/** Oči Gugu: souhrnný stav aplikace, vždy se slovem vedle. Při změně stavu jednou mrknou. */
+export function Eyes({ state, label, title }: { state: EyesState; label: ReactNode; title?: string }) {
+  const [blink, setBlink] = useState(false);
+  const prev = useRef(state);
+  useEffect(() => {
+    if (prev.current === state) return;
+    prev.current = state;
+    setBlink(true);
+    const t = setTimeout(() => setBlink(false), 260);
+    return () => clearTimeout(t);
+  }, [state]);
+  const tone = { off: "text-c-muted", watch: "text-c-ok", you: "text-c-warn", live: "text-c-warn", error: "text-c-bad" }[state];
+  return (
+    <span className={cx("inline-flex items-center gap-2 whitespace-nowrap", tone)} title={title} role="status">
+      <span aria-hidden className={cx("eyes", blink && "blink")} data-state={state}>
+        <span className="eye l" />
+        <span className="eye r" />
+      </span>
+      {label}
+    </span>
+  );
+}
+
+/** Prázdný nebo chybový stav s maskotem Gugu: věta Nunito, vysvětlení a nejvýš jedna akce. */
+export function Empty({ mascot, title, children, action }: { mascot: string; title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+      <img src={mascot} alt="" width={64} height={64} className="size-16" draggable={false} />
+      <h3 className="m-0 mt-1 font-[family-name:var(--font-display)] text-[22px] font-black leading-tight">{title}</h3>
+      {children ? <p className="m-0 max-w-[36ch] text-[13px] text-c-muted">{children}</p> : null}
+      {action}
+    </div>
+  );
 }
 
 export function Kbd({ children }: { children: ReactNode }) {

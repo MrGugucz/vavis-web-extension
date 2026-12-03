@@ -34,21 +34,31 @@ body,
   height: 100%;
 }
 
-/* --- ovládání (okno aplikace); panel v src/display má vlastní barvy --- */
+/* --- ovládání (okno aplikace) podle Gugu Studios „Dvě oči“, motiv Noc; panel v src/display má vlastní barvy ČD ---
+   modré oko (c-accent / c-ok / c-on) = aplikace hlídá: připojeno, běží, zapnuto
+   oranžové oko (c-act / c-warn) = ty: hlavní akce F1, aktuální stanice, zpoždění, „čeká na tebe“, fokus
+   červená (c-bad) = jen chyba */
 @theme {
-  --color-c-bg: #0b1220;
-  --color-c-panel: #111a2c;
-  --color-c-raised: #17223a;
-  --color-c-line: #24314d;
-  --color-c-hover: #39507c;
-  --color-c-text: #e6ecf7;
-  --color-c-muted: #9aa8c3;
-  --color-c-accent: #009fda;
-  --color-c-accent-ink: #00243a;
-  --color-c-on: #0f3550;
-  --color-c-ok: #3fbf6a;
-  --color-c-warn: #e8a33d;
-  --color-c-bad: #ff5a5f;
+  --color-c-bg: #1d1c1a;
+  --color-c-panel: #252321;
+  --color-c-raised: #2e2c29;
+  --color-c-raised-hover: #38352f;
+  --color-c-line: #3a3836;
+  --color-c-hover: #7a756f;
+  --color-c-text: #edeae5;
+  --color-c-muted: #a8a29c;
+  --color-c-accent: #22c3e6;
+  --color-c-accent-ink: #0b2f38;
+  --color-c-on: #17343a;
+  --color-c-ok: #5bd3ee;
+  --color-c-act: #f26b1d;
+  --color-c-act-ink: #161616;
+  --color-c-act-soft: #3a2416;
+  --color-c-warn: #ff8a47;
+  --color-c-bad: #ff7a70;
+  --color-c-alarm: #ff5a4f;
+  --color-c-eye-off: #4a4743;
+  --font-display: "Nunito", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
 }
 
 .ctl {
@@ -58,14 +68,14 @@ body,
   color-scheme: dark;
 }
 .ctl ::selection { background: var(--color-c-accent); color: var(--color-c-accent-ink); }
-.ctl :focus-visible { outline: 2px solid var(--color-c-accent); outline-offset: 1px; }
+.ctl :focus-visible { outline: 2px solid var(--color-c-warn); outline-offset: 2px; }
 .ctl ::-webkit-scrollbar { width: 10px; height: 10px; }
 .ctl ::-webkit-scrollbar-thumb { background: var(--color-c-line); border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
 .ctl ::-webkit-scrollbar-track { background: transparent; }
 .ctl input, .ctl select, .ctl textarea {
   background: var(--color-c-raised);
-  border: 1px solid var(--color-c-line);
-  border-radius: 7px;
+  border: 1px solid var(--color-c-hover);
+  border-radius: 10px;
   padding: 7px 10px;
   color: inherit;
   font: inherit;
@@ -73,3 +83,16 @@ body,
 }
 .ctl input:disabled, .ctl select:disabled { opacity: .45; }
 .tnum { font-variant-numeric: tabular-nums; }
+
+/* Oči (Gugu): levé modré = hlídá, pravé oranžové = ty. Při změně stavu jednou mrknou. */
+.eyes { display: inline-flex; gap: 4px; }
+.eye { width: 9px; height: 9px; border-radius: 999px; background: var(--color-c-eye-off); transform-origin: 50% 50%; }
+.eyes[data-state="watch"] .eye.l, .eyes[data-state="live"] .eye.l { background: var(--color-c-accent); }
+.eyes[data-state="you"] .eye.r, .eyes[data-state="live"] .eye.r { background: var(--color-c-act); }
+.eyes[data-state="error"] .eye { background: var(--color-c-alarm); }
+.eyes.blink .eye { animation: eye-blink 160ms cubic-bezier(.4, 0, .6, 1); }
+.eyes.blink .eye.r { animation-delay: 60ms; }
+@keyframes eye-blink { 50% { transform: scaleY(.1); } }
+@media (prefers-reduced-motion: reduce) {
+  .eyes.blink .eye { animation: none; }
+}

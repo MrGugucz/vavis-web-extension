@@ -8,6 +8,7 @@ import { audioDevices, getSettings, networkInfo, pickVavisDir, saveSettings, sho
 import { DEFAULT_SHORTCUTS } from "@/lib/vavis/shortcuts";
 import { ShortcutsSection } from "./ShortcutsSection";
 import { Btn, Field, Section, Switch } from "./ui";
+import guguWordmark from "@/assets/gugu/gugu-wordmark-dark.svg";
 
 export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
   const s = useVavis();
@@ -57,7 +58,7 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
     <div className="flex flex-col gap-6 p-4">
       <Section title="Data VAVIS">
         <div className="flex gap-2">
-          <input readOnly className="flex-1" value={form.vavisDir ?? vavisDir ?? ""} placeholder="Nenalezeno – vyberte složku VAVIS" aria-label="Složka VAVIS" />
+          <input readOnly className="flex-1" value={form.vavisDir ?? vavisDir ?? ""} placeholder="Nenalezeno – vyber složku VAVIS" aria-label="Složka VAVIS" />
           <Btn
             onClick={async () => {
               const p = await pickVavisDir();
@@ -155,11 +156,16 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
       </Section>
 
       <div className="flex items-center gap-3">
-        <Btn variant="primary" disabled={!dirty} onClick={() => void save()}>
+        <Btn disabled={!dirty} onClick={() => void save()}>
           <Save /> Uložit
         </Btn>
         {msg ? <span className={`text-[13px] ${msg.ok ? "text-c-ok" : "text-c-bad"}`}>{msg.text}</span> : null}
       </div>
+
+      <footer className="flex items-center gap-3 border-t border-c-line pt-4 text-[12px] text-c-muted">
+        <img src={guguWordmark} alt="gugu. studios" className="h-6 w-auto" draggable={false} />
+        <span>VAVIS Web Extension{version ? ` ${version}` : ""}</span>
+      </footer>
     </div>
   );
 }

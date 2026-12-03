@@ -60,7 +60,7 @@ export function ShortcutsSection({
           const sc = shortcuts[id];
           const dup = sc.key ? (used.get(sc.key) ?? 0) > 1 : false;
           return (
-            <div key={id} className="flex flex-col gap-1.5 rounded-[7px] border border-c-line bg-c-raised px-3 py-2">
+            <div key={id} className="flex flex-col gap-1.5 rounded-[10px] border border-c-line bg-c-raised px-3 py-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate text-[13.5px] font-semibold">{label}</span>
                 <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[12.5px] text-c-muted" title="Funguje i když je aktivní hra nebo jiný program">
@@ -70,7 +70,7 @@ export function ShortcutsSection({
               </div>
               <div className="flex gap-1.5">
                 <Btn
-                  className={cx("flex-1 justify-center font-[Cascadia_Mono,Consolas,monospace]", recording === id && "border-c-accent text-c-accent", dup && "text-c-bad")}
+                  className={cx("flex-1 justify-center font-[Cascadia_Mono,Consolas,monospace]", recording === id && "border-c-act text-c-warn", dup && "text-c-bad")}
                   onClick={() => setRecording(recording === id ? null : id)}
                   title="Klikni a stiskni novou klávesu (Esc = zrušit)"
                 >

@@ -74,7 +74,7 @@ export function MessagesView() {
                 fill(kindId, e.target.value);
               }}
             >
-              <option value="">— vyberte důvod —</option>
+              <option value="">— vyber důvod —</option>
               {sortedReasons.map((r) => (
                 <option key={r} value={r}>
                   {withSound.includes(r) ? r : `${r} (jen text, bez hlášení)`}
@@ -105,10 +105,10 @@ export function MessagesView() {
           disabled={!canAnnounce}
           onChange={setAnnounce}
           label="Zahlásit (zvuk z RawBank)"
-          hint={canAnnounce ? "ve všech jazycích vlaku, jako VAVIS" : kind.reason ? "vyberte důvod s nahrávkou" : undefined}
+          hint={canAnnounce ? "ve všech jazycích vlaku, jako VAVIS" : kind.reason ? "vyber důvod s nahrávkou" : undefined}
         />
         <div className="grid grid-cols-2 gap-2">
-          <Btn variant="primary" disabled={!s.route} onClick={send}>
+          <Btn disabled={!s.route} onClick={send}>
             <Radio /> Vysílat zprávu
           </Btn>
           <Btn disabled={!s.messageActive} onClick={() => sendAction({ type: "clearMessage" })}>
@@ -117,7 +117,7 @@ export function MessagesView() {
         </div>
         {s.messageActive && s.message ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="m-0 text-[13px] text-c-accent">
+            <p className="m-0 text-[13px] text-c-ok">
               Na panelu běží „{s.message.category}“ – zbývá {leftSec} s.
             </p>
             {last ? (

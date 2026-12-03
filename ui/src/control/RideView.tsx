@@ -5,7 +5,10 @@ import { useVavis } from "@/lib/vavis/store";
 import { formatSec } from "@/lib/vavis/format";
 import type { TrainSummary } from "@/lib/vavis/types";
 import { searchTrains, sendAction } from "@/lib/vavis/actions";
-import { Btn, cx } from "./ui";
+import { Btn, Empty, cx } from "./ui";
+import mascotYou from "@/assets/gugu/gugu-you.svg";
+import mascotOops from "@/assets/gugu/gugu-oops.svg";
+import mascotSleep from "@/assets/gugu/gugu-sleep.svg";
 
 function TrainPicker() {
   const s = useVavis();
@@ -49,13 +52,13 @@ function TrainPicker() {
           aria-label="Číslo vlaku"
           disabled={!s.dataLoaded}
         />
-        <Btn type="submit" variant="primary" disabled={!s.dataLoaded || busy || !query.trim()}>
+        <Btn type="submit" disabled={!s.dataLoaded || busy || !query.trim()}>
           <Search /> Hledat
         </Btn>
       </form>
       {results && results.length === 0 ? <p className="m-0 text-[13px] text-c-muted">Vlak „{query}“ v jízdním řádu VAVIS není.</p> : null}
       {results && results.length > 0 ? (
-        <ul className="m-0 p-0 list-none max-h-48 overflow-auto rounded-[7px] border border-c-line">
+        <ul className="m-0 p-0 list-none max-h-48 overflow-auto rounded-[10px] border border-c-line">
           {results.flatMap((t) =>
             t.variants.map((v) => (
               <li key={t.number + v.variantId}>
@@ -80,7 +83,6 @@ function TrainPicker() {
         </ul>
       ) : null}
       {s.routeStatus === "error" && s.routeError ? <p className="m-0 text-[13px] text-c-bad">{s.routeError}</p> : null}
-      {!s.dataLoaded ? <p className="m-0 text-[13px] text-c-warn">Data VAVIS nejsou načtená – zkontrolujte složku VAVIS v Nastavení.</p> : null}
     </div>
   );
 }
@@ -88,7 +90,25 @@ function TrainPicker() {
 function RouteList() {
   const s = useVavis();
   const route = s.route;
-  if (!route) return <p className="m-0 p-4 text-[13px] text-c-muted">Po načtení vlaku se tu objeví jeho trasa.</p>;
+  if (!route) {
+    if (s.source === "hybrid" && s.wsStatus !== "connected" && s.wsStatus !== "connecting")
+      return (
+        <Empty mascot={mascotOops} title="VAVIS.exe nedostupný">
+          Spusť VAVIS.exe, aplikace se k němu připojí sama. Adresa připojení je v Nastavení.
+        </Empty>
+      );
+    if (!s.dataLoaded)
+      return (
+        <Empty mascot={mascotSleep} title="Bez dat VAVIS">
+          Zkontroluj v Nastavení složku VAVIS. Bez ní nejde najít vlak ani trasa.
+        </Empty>
+      );
+    return (
+      <Empty mascot={mascotYou} title="Zatím žádný vlak">
+        {s.source === "hybrid" ? "Vyber vlak ve VAVIS.exe a jeho trasa se tu objeví." : "Napiš nahoře číslo vlaku a dej Hledat."}
+      </Empty>
+    );
+  }
   const canJump = s.source === "sim" && s.phase !== "idle";
   const delaySec = s.delayMin * 60;
 
@@ -111,15 +131,15 @@ function RouteList() {
               className={cx(
                 "grid w-full grid-cols-[12px_1fr_auto] items-center gap-3 border-b border-c-line/50 px-4 py-2 text-left",
                 canJump ? "cursor-pointer hover:bg-c-raised" : "cursor-default",
-                now && "bg-c-on",
+                now && "bg-c-raised",
                 done && "text-c-muted",
               )}
             >
-              <span className={cx("size-2.5 rounded-full border-2", now ? "border-c-accent bg-c-accent" : done ? "border-c-line bg-c-line" : "border-c-line")} />
+              <span className={cx("size-2.5 rounded-full border-2", now ? "border-c-act bg-c-act" : done ? "border-c-eye-off bg-c-eye-off" : "border-c-hover")} />
               <span className="min-w-0">
                 <span className={cx("block truncate", now && "font-semibold")}>
                   {st.shortName}
-                  {st.request ? <span className="ml-2 rounded-[4px] border border-c-warn/50 px-1.5 text-[11px] text-c-warn">na znamení</span> : null}
+                  {st.request ? <span className="ml-2 rounded-[4px] border border-c-warn/60 px-1.5 text-[11px] text-c-warn">na znamení</span> : null}
                   {st.priority ? <span className="ml-1.5 rounded-[4px] border border-c-line px-1.5 text-[11px] text-c-muted">přípoje</span> : null}
                 </span>
                 {now ? (
@@ -130,7 +150,7 @@ function RouteList() {
               </span>
               <span className="text-right tnum text-[13px] leading-tight">
                 {formatSec(planned)}
-                {late ? <span className="block text-c-bad">{formatSec(actual)}</span> : null}
+                {late ? <span className="block text-c-warn">{formatSec(actual)}</span> : null}
               </span>
             </button>
           </li>

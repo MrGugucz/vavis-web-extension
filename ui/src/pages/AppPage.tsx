@@ -36,7 +36,7 @@ function NavButton({ v, active, onClick }: { v: { id: View; label: string; icon:
       onClick={onClick}
       className={cx(
         "flex w-14 flex-col items-center gap-1 rounded-[10px] py-2 text-[11px] transition-colors duration-150 cursor-pointer [&_svg]:size-5",
-        active ? "bg-c-raised text-c-accent" : "text-c-muted hover:text-c-text",
+        active ? "bg-c-raised text-c-warn" : "text-c-muted hover:text-c-text",
       )}
     >
       {v.icon}
@@ -77,13 +77,13 @@ export function AppPage() {
           <UpdateBanner />
           <StatusBar />
           <div className="min-h-0 flex-1 flex items-start justify-center">
-            <div className="aspect-video h-full max-w-full overflow-hidden rounded-[10px] border border-c-line bg-black">
+            <div className="aspect-video h-full max-w-full overflow-hidden rounded-[14px] border border-c-line bg-black">
               <VavisPanel fit="contain" />
             </div>
           </div>
           <RideControls />
         </section>
-        <aside className="min-h-0 overflow-auto rounded-[10px] border border-c-line bg-c-panel">
+        <aside className="min-h-0 overflow-auto rounded-[14px] border border-c-line bg-c-panel">
           {view === "ride" && <RideView />}
           {view === "messages" && <MessagesView />}
           {view === "share" && <ShareView />}

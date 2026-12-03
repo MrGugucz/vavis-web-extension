@@ -56,7 +56,7 @@ export function ShareView() {
       <Section title="OBS – Zdroj prohlížeče">
         <CopyRow url={net.obsUrl} />
         <p className="m-0 text-[12px] text-c-muted leading-relaxed">
-          V OBS přidejte zdroj <b className="text-c-text font-normal">Prohlížeč</b>, vložte adresu a nastavte šířku 1920 a výšku 1080. Pozadí je průhledné.
+          V OBS přidej zdroj <b className="text-c-text font-normal">Prohlížeč</b>, vlož adresu a nastav šířku 1920 a výšku 1080. Pozadí je průhledné.
         </p>
       </Section>
 
@@ -66,7 +66,7 @@ export function ShareView() {
         ) : (
           <>
             <div className="self-center rounded-[10px] bg-white p-3 [&_svg]:block [&_svg]:size-52" dangerouslySetInnerHTML={{ __html: net.qrSvg }} aria-label="QR kód s adresou panelu" />
-            <p className="m-0 text-center text-[12px] text-c-muted">Naskenujte telefonem nebo tabletem ve stejné Wi-Fi.</p>
+            <p className="m-0 text-center text-[12px] text-c-muted">Naskenuj telefonem nebo tabletem ve stejné Wi-Fi.</p>
             <CopyRow url={net.panelUrl} />
             {net.addresses.length > 1 ? (
               <Field label="Síťové rozhraní (když má počítač víc adres)">

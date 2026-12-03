@@ -53,9 +53,9 @@ export function UpdateStatus({ state, onInstall }: { state: UpdateState; onInsta
       return (
         <span className="flex flex-wrap items-center gap-3">
           <span>
-            Je dostupná verze <b>{state.update.version}</b>.
+            Je dostupná verze <b className="text-c-ok">{state.update.version}</b>.
           </span>
-          <Btn variant="primary" onClick={onInstall}>
+          <Btn onClick={onInstall}>
             <Download /> Aktualizovat
           </Btn>
         </span>
@@ -87,7 +87,7 @@ export function UpdateBanner() {
 
   if (hidden || (state.kind !== "available" && state.kind !== "installing" && state.kind !== "error")) return null;
   return (
-    <div role="status" className="flex items-center gap-3 rounded-[10px] border border-c-accent/50 bg-c-on px-3 py-2 text-[13px]">
+    <div role="status" className="flex items-center gap-3 rounded-[14px] bg-c-on px-3 py-2 text-[13px]">
       <div className="flex-1">
         <UpdateStatus state={state} onInstall={() => state.kind === "available" && void installUpdate(state.update, setState)} />
       </div>

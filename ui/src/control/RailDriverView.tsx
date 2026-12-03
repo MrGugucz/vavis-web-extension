@@ -34,7 +34,7 @@ export function RailDriverView() {
       <Section title="RailDriver64.dll">
         <div className="flex items-center gap-2 text-[14px]">
           <Dot tone={rd.loaded ? (v && !s.liveStale ? "ok" : "warn") : "bad"} />
-          {rd.loaded ? (v && !s.liveStale ? "Načtena, data přicházejí" : "Načtena – spusťte scénář a nastupte do lokomotivy") : "Nenačtena"}
+          {rd.loaded ? (v && !s.liveStale ? "Načtena, data přicházejí" : "Načtena – spusť scénář a nastup do lokomotivy") : "Nenačtena"}
         </div>
         {rd.error ? <p className="m-0 text-[13px] text-c-bad">{rd.error}</p> : null}
         <p className="m-0 break-all text-[12px] text-c-muted">{rd.dllPath ?? "Cesta nenalezena"}</p>
@@ -61,9 +61,9 @@ export function RailDriverView() {
         {rd.controllers.length === 0 ? (
           <p className="m-0 text-[13px] text-c-muted">Seznam je prázdný, dokud hra nesdílí data.</p>
         ) : (
-          <ol className="m-0 max-h-64 overflow-auto rounded-[7px] border border-c-line p-0 list-none text-[12.5px]">
+          <ol className="m-0 max-h-64 overflow-auto rounded-[10px] border border-c-line p-0 list-none text-[12.5px]">
             {rd.controllers.map((c, i) => (
-              <li key={c + i} className={`flex gap-3 border-b border-c-line/40 px-3 py-1 ${c === rd.speedController ? "text-c-accent" : ""}`}>
+              <li key={c + i} className={`flex gap-3 border-b border-c-line/40 px-3 py-1 ${c === rd.speedController ? "text-c-ok" : ""}`}>
                 <span className="w-8 text-right text-c-muted tnum">{i}</span>
                 {c}
               </li>
