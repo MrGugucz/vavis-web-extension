@@ -41,10 +41,14 @@ fn accelerators_from_keyboard_codes_parse() {
 fn random_request_defaults_off_and_maps_to_engine_value() {
     use vavis_web_extension::settings::{RandomRequest, Settings};
     let s: Settings = serde_json::from_str("{}").unwrap();
-    assert_eq!(s.random_request.one_in(), None);
-    assert_eq!(RandomRequest { enabled: true, one_in: 0 }.one_in(), Some(1));
+    assert_eq!(s.random_request.percent(), None);
+    assert_eq!(s.random_request.chance(), 33);
+    assert_eq!(RandomRequest { enabled: true, percent: Some(0), one_in: 3 }.percent(), Some(1.0));
+    // starší nastavení „1 ku 4“ → 25 %
     let s: Settings = serde_json::from_str(r#"{"randomRequest":{"enabled":true,"oneIn":4}}"#).unwrap();
-    assert_eq!(s.random_request.one_in(), Some(4));
+    assert_eq!(s.random_request.percent(), Some(25.0));
+    let s: Settings = serde_json::from_str(r#"{"randomRequest":{"enabled":true,"percent":40,"oneIn":4}}"#).unwrap();
+    assert_eq!(s.random_request.percent(), Some(40.0));
 }
 
 #[test]

@@ -14,6 +14,7 @@ import {
   getSettings,
   networkInfo,
   pickVavisDir,
+  randomChance,
   saveSettings,
   shortcutErrors,
   type Settings,
@@ -43,7 +44,7 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
         ...x,
         shortcuts: { ...DEFAULT_SHORTCUTS, ...x.shortcuts },
         requestKeyMode: x.requestKeyMode ?? "toggle",
-        randomRequest: x.randomRequest ?? { enabled: false, oneIn: 3 },
+        randomRequest: x.randomRequest ?? { enabled: false, percent: null, oneIn: 3 },
         liveDelay: x.liveDelay ?? true,
         panelFade: x.panelFade ?? false,
       };
@@ -243,30 +244,31 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
             <span className="min-w-0 flex-1">
               Jak často
               <small className="block text-[12px] text-c-muted">
-                {form.randomRequest.oneIn <= 1
+                {randomChance(form.randomRequest) >= 100
                   ? "Zmáčkne na každé zastávce na znamení."
-                  : `V průměru na každé ${form.randomRequest.oneIn}. zastávce na znamení.`}
+                  : `Na každé zastávce na znamení zmáčkne s šancí ${randomChance(form.randomRequest)} %.`}
               </small>
             </span>
-            <span className="text-c-muted">1 ku</span>
             <input
               className="w-20 tnum"
               type="number"
               min={1}
               max={100}
+              step={1}
               disabled={!form.randomRequest.enabled}
-              value={form.randomRequest.oneIn}
+              value={randomChance(form.randomRequest)}
               onChange={(e) =>
                 set("randomRequest", {
                   ...form.randomRequest,
-                  oneIn: Math.min(
+                  percent: Math.min(
                     100,
                     Math.max(1, Math.round(Number(e.target.value) || 1)),
                   ),
                 })
               }
-              aria-label="Náhodný cestující: 1 ku N"
+              aria-label="Náhodný cestující: šance v procentech"
             />
+            <span className="text-c-muted">%</span>
           </div>
         </Section>
 

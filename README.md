@@ -56,6 +56,10 @@ a aplikace se znovu spustí. Kontrolu jde vypnout v **Nastavení → Aktualizace
 
 Nastavení se ukládá do `%APPDATA%\VavisWebExtension\settings.json`.
 
+## O projektu
+
+Projekt je ze 100 % vytvořený s pomocí AI (Claude od Anthropicu): kód, design, texty i dokumentace.
+
 ## Pro vývojáře
 
 Potřeba: Rust (MSVC), Node.js a WebView2.

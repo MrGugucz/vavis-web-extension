@@ -90,24 +90,34 @@ impl SpeedUnit {
     }
 }
 
-/// Náhodný cestující na zastávkách na znamení: zmáčkne signalizaci jednou za `one_in` zastávek (v průměru).
+/// Náhodný cestující na zastávkách na znamení: zmáčkne signalizaci s pravděpodobností `percent` % na každé z nich.
+/// Starší nastavení ukládalo „1 ku N“ (`one_in`) – bez `percent` se z něj procenta dopočítají.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RandomRequest {
     pub enabled: bool,
+    pub percent: Option<u8>,
     pub one_in: u32,
 }
 
 impl Default for RandomRequest {
     fn default() -> Self {
-        RandomRequest { enabled: false, one_in: 3 }
+        RandomRequest { enabled: false, percent: None, one_in: 3 }
     }
 }
 
 impl RandomRequest {
+    /// Šance v procentech (1–100), i pro starší nastavení s „1 ku N“.
+    pub fn chance(&self) -> u8 {
+        match self.percent {
+            Some(p) => p.clamp(1, 100),
+            None => ((100.0 / f64::from(self.one_in.max(1))).round() as u8).clamp(1, 100),
+        }
+    }
+
     /// Hodnota pro jádro: None = vypnuto.
-    pub fn one_in(&self) -> Option<u32> {
-        self.enabled.then_some(self.one_in.max(1))
+    pub fn percent(&self) -> Option<f64> {
+        self.enabled.then(|| f64::from(self.chance()))
     }
 }
 

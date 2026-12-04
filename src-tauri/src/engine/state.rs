@@ -130,7 +130,7 @@ pub enum Action {
     SetLiveDelay { value: bool },
     SetPanelFade { value: bool },
     /// Náhodný cestující: u zastávky na znamení zmáčkne signalizaci s pravděpodobností 1/N (None = vypnuto).
-    SetRandomRequest { one_in: Option<u32> },
+    SetRandomRequest { percent: Option<f64> },
     SetWsUrl { value: String },
     Skip,
     JumpToStation { index: usize },
@@ -221,7 +221,7 @@ pub struct VavisState {
     pub live_delay_at: i64,
     /// Náhodný cestující: 1 ku N (None = vypnuto).
     #[serde(skip)]
-    pub random_one_in: Option<u32>,
+    pub random_percent: Option<f64>,
     /// Plán pro aktuální úsek: klíč úseku a čas jízdy, kdy cestující zmáčkne (None = nezmáčkne).
     #[serde(skip)]
     pub random_plan: Option<(String, Option<f64>)>,
@@ -273,7 +273,7 @@ impl Default for VavisState {
             panel_fade: false,
             live_delay_est: None,
             live_delay_at: 0,
-            random_one_in: None,
+            random_percent: None,
             random_plan: None,
             random_rng: 0,
             random_pressed: None,
@@ -409,8 +409,8 @@ impl VavisState {
                 self.live_delay = value;
                 self.live_delay_est = None;
             }
-            Action::SetRandomRequest { one_in } => {
-                self.random_one_in = one_in.filter(|n| *n >= 1);
+            Action::SetRandomRequest { percent } => {
+                self.random_percent = percent.filter(|p| *p > 0.0);
                 self.random_plan = None;
             }
             Action::SetWsUrl { value } => {
@@ -524,7 +524,7 @@ impl VavisState {
     /// když padne, signalizace se zmáčkne v 15–65 % jízdní doby úseku (nebo 2 km před zastávkou)
     /// a pustí se hlášení „zastavíme“, jako by zmáčkl cestující.
     pub fn tick_random_request(&mut self) -> Option<Effect> {
-        let n = self.random_one_in?;
+        let chance = self.random_percent?;
         if self.sim.phase != SimPhase::EnRoute || !is_request_stop(&self.sim, self.sim.current) {
             return None;
         }
@@ -533,7 +533,7 @@ impl VavisState {
         let (prev, stop) = (route.stops.get(i.checked_sub(1)?)?, route.stops.get(i)?);
         let key = self.random_segment_key()?;
         if self.random_plan.as_ref().map(|p| p.0.as_str()) != Some(key.as_str()) {
-            let hit = !self.sim.request_pressed && self.next_random() * f64::from(n) < 1.0;
+            let hit = !self.sim.request_pressed && self.next_random() * 100.0 < chance;
             let target = hit.then(|| {
                 let dur = match (stop.arr_sec, prev.dep_sec) {
                     (Some(a), Some(d)) if a > d => a - d,

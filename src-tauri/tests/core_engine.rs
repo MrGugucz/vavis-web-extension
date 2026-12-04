@@ -270,7 +270,7 @@ fn random_passenger_off_never_presses() {
 #[test]
 fn random_passenger_one_in_one_presses_before_the_stop_and_announces_once() {
     let mut s = sim_state(true);
-    s.apply(Action::SetRandomRequest { one_in: Some(1) }, None, now(0, T8));
+    s.apply(Action::SetRandomRequest { percent: Some(100.0) }, None, now(0, T8));
     s.apply(Action::SetTimeScale { value: 1.0 }, None, now(0, T8));
     s.apply(Action::SetRunning { value: true }, None, now(0, T8));
     s.apply(Action::ForceDepart, None, now(0, T8));
@@ -297,9 +297,9 @@ fn random_passenger_one_in_one_presses_before_the_stop_and_announces_once() {
 }
 
 #[test]
-fn random_passenger_huge_n_almost_never_presses() {
+fn random_passenger_tiny_chance_almost_never_presses() {
     let mut s = sim_state(true);
-    s.apply(Action::SetRandomRequest { one_in: Some(u32::MAX) }, None, now(0, T8));
+    s.apply(Action::SetRandomRequest { percent: Some(1e-9) }, None, now(0, T8));
     s.apply(Action::ForceDepart, None, now(0, T8));
     for _ in 0..50 {
         assert!(s.tick_random_request().is_none());
@@ -311,7 +311,7 @@ fn random_passenger_huge_n_almost_never_presses() {
 fn random_passenger_in_hybrid_press_survives_feed() {
     let mut s = VavisState::default();
     s.apply(Action::SetSource { value: DataSource::Hybrid }, None, now(0, T8));
-    s.apply(Action::SetRandomRequest { one_in: Some(1) }, None, now(0, T8));
+    s.apply(Action::SetRandomRequest { percent: Some(100.0) }, None, now(0, T8));
     let mut f = feed(FeedState::OnRoute, StationType::OnRoute, "101");
     f.request = true;
     s.apply_feed(&f, &HashMap::new(), now(0, T8 + 60.0));

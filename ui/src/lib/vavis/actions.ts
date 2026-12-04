@@ -82,7 +82,15 @@ export type SpeedUnit = "auto" | "kmh" | "mph";
 /** Náhodný cestující: u zastávky na znamení zmáčkne signalizaci v průměru jednou za `oneIn` zastávek. */
 export interface RandomRequest {
   enabled: boolean;
+  /** Šance v procentech na každé zastávce na znamení (1–100); null = starší „1 ku N“ v oneIn. */
+  percent: number | null;
   oneIn: number;
+}
+
+/** Šance v procentech, i pro starší nastavení s „1 ku N“. */
+export function randomChance(r: RandomRequest): number {
+  if (r.percent != null) return Math.min(100, Math.max(1, Math.round(r.percent)));
+  return Math.min(100, Math.max(1, Math.round(100 / Math.max(1, r.oneIn))));
 }
 
 /** Zkratka: `key` jako `F1` nebo `Ctrl+Shift+KeyN` (KeyboardEvent.code), null = žádná. */
