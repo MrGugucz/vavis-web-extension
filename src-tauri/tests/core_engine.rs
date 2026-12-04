@@ -163,6 +163,19 @@ fn rotation_after_nine_seconds_and_pin() {
 }
 
 #[test]
+fn same_screen_keeps_running_after_arrival() {
+    // stejná obrazovka po příjezdu/odjezdu nezačíná znovu – panel neprobliká a tabulka nescrolluje od začátku
+    let mut s = sim_state(false);
+    s.apply(Action::SetPinnedScreen { value: Some(ScreenKind::Speed) }, None, now(0, T8));
+    s.tick_screens(250.0, now(0, T8));
+    let since = s.active_since_ms;
+    s.apply(Action::JumpToStation { index: 1 }, None, now(3_000, T8));
+    s.tick_screens(250.0, now(3_000, T8));
+    assert_eq!(active_screen(&s, 3_000).unwrap().kind, ScreenKind::Speed);
+    assert_eq!(s.active_since_ms, since);
+}
+
+#[test]
 fn snapshot_has_camel_case_keys() {
     let s = sim_state(false);
     let j: serde_json::Value = serde_json::from_str(&snapshot_json(&s, now(0, T8))).unwrap();

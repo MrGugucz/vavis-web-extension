@@ -75,8 +75,9 @@ function PanelCanvas() {
   const lineIDS = route ? (route.stops[Math.max(0, s.current)]?.lineIDS ?? route.lineIDS) || route.lineIDS : "";
   const premium = route ? ITALIC_CATEGORIES.has(route.category) : false;
 
-  // epocha obrazovky – mění se při změně obrazovky, vlaku i při příjezdu/odjezdu (reset scrollu tabulky)
-  const screenKey = screen ? `${screen.kind}:${screen.page}:${s.routeKey ?? ""}:${s.phase}:${s.current}` : "";
+  // epocha obrazovky – mění se jen při změně obrazovky nebo vlaku; příjezd/odjezd ji nechá běžet
+  // (stejná obrazovka neprobliká a tabulka stanic nescrolluje znovu od začátku)
+  const screenKey = screen ? `${screen.kind}:${screen.page}:${s.routeKey ?? ""}` : "";
   // začátek obrazovky podle času serveru → scroll tabulky běží na všech zařízeních současně
   const screenSinceRef = useRef<{ key: string; at: number }>({ key: screenKey, at: 0 });
   if (screenSinceRef.current.key !== screenKey) {
@@ -187,7 +188,9 @@ function PanelCanvas() {
       {/* OBSAH – rotující obrazovky (klíč i s fází/stanicí: po odjezdu/příjezdu se obsah čistě vymění) */}
       <div data-screen={screen ? `${screen.kind}:${screen.page}` : undefined} className="absolute overflow-hidden" style={{ left: 0, top: L.contentTop, width: PANEL_W, height: L.contentBottom - L.contentTop }}>
         {s.panelFade ? (
-          <ScreenFade swapKey={screenKey}>{screen ? <Screen key={screenKey} kind={screen.kind} page={screen.page} activeSince={activeSince} /> : null}</ScreenFade>
+          <ScreenFade swapKey={screenKey} watchText={screen?.kind !== "speed"}>
+            {screen ? <Screen key={screenKey} kind={screen.kind} page={screen.page} activeSince={activeSince} /> : null}
+          </ScreenFade>
         ) : screen ? (
           <div key={screenKey} className="absolute inset-0 animate-in fade-in duration-300">
             <Screen kind={screen.kind} page={screen.page} activeSince={activeSince} />
@@ -214,14 +217,16 @@ function PanelCanvas() {
 }
 
 /** Plynulé přepínání pro stream: starý obsah zmizí, pak se objeví nový (ne prolínání).
+ *  Mizí jen to, co se opravdu mění: jiná obrazovka, nebo na stejné obrazovce jiný text (např. název stanice po příjezdu).
+ *  Rychlost (watchText = false) se mění průběžně, ta se přepisuje bez mizení.
  *  Starý obsah se zamrazí jako kopie DOM, aby během mizení neprobliknul text nové obrazovky. */
 const FADE_OUT_MS = 250;
 const FADE_IN_MS = 250;
 
-function ScreenFade({ swapKey, children }: { swapKey: string; children: ReactNode }) {
+function ScreenFade({ swapKey, watchText, children }: { swapKey: string; watchText: boolean; children: ReactNode }) {
   const liveRef = useRef<HTMLDivElement>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
-  const last = useRef({ key: swapKey, html: "" });
+  const last = useRef({ key: swapKey, html: "", text: "" });
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // po každém vykreslení (před zobrazením): při změně obrazovky schovat nový obsah a nechat zmizet kopii starého
@@ -230,7 +235,9 @@ function ScreenFade({ swapKey, children }: { swapKey: string; children: ReactNod
     const ghost = ghostRef.current;
     if (!live || !ghost) return;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    if (last.current.key !== swapKey && last.current.html && !reduced) {
+    const text = live.textContent ?? "";
+    const changed = last.current.key !== swapKey || (watchText && text !== last.current.text);
+    if (changed && last.current.html && !reduced) {
       clearTimeout(timer.current);
       ghost.innerHTML = last.current.html;
       ghost.style.transition = "none";
@@ -246,7 +253,7 @@ function ScreenFade({ swapKey, children }: { swapKey: string; children: ReactNod
         live.style.opacity = "1";
       }, FADE_OUT_MS);
     }
-    last.current = { key: swapKey, html: live.innerHTML };
+    last.current = { key: swapKey, html: live.innerHTML, text };
   });
   useEffect(() => () => clearTimeout(timer.current), []);
 

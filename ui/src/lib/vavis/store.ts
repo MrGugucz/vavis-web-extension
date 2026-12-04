@@ -9,9 +9,9 @@ export type WsStatus = "disconnected" | "connecting" | "connected" | "error";
 
 export const SCREEN_ROTATE_MS = 9000;
 export const TIMETABLE_VISIBLE_ROWS = 5;
-export const TIMETABLE_ROW_MS = 420;
-export const TIMETABLE_SCROLL_MIN_MS = 2500;
-export const TIMETABLE_SCROLL_MAX_MS = 8000;
+export const TIMETABLE_ROW_MS = 600;
+export const TIMETABLE_SCROLL_MIN_MS = 3500;
+export const TIMETABLE_SCROLL_MAX_MS = 11000;
 export const TIMETABLE_SCROLL_HOLD_MS = 2000;
 export const CONNECTIONS_PAGE_SIZE = 4;
 

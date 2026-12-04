@@ -7,9 +7,9 @@ use serde::Serialize;
 
 pub const CONNECTIONS_PAGE_SIZE: usize = 4;
 pub const TIMETABLE_VISIBLE_ROWS: usize = 5;
-pub const TIMETABLE_ROW_MS: f64 = 420.0;
-pub const TIMETABLE_SCROLL_MIN_MS: f64 = 2500.0;
-pub const TIMETABLE_SCROLL_MAX_MS: f64 = 8000.0;
+pub const TIMETABLE_ROW_MS: f64 = 600.0;
+pub const TIMETABLE_SCROLL_MIN_MS: f64 = 3500.0;
+pub const TIMETABLE_SCROLL_MAX_MS: f64 = 11000.0;
 pub const TIMETABLE_SCROLL_HOLD_MS: f64 = 2000.0;
 
 pub fn timetable_scroll_duration(overflow_rows: usize) -> f64 {

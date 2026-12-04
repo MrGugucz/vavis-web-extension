@@ -681,7 +681,8 @@ impl VavisState {
 
     fn screen_key(&self, now: Now) -> String {
         match active_screen(self, now.epoch_ms) {
-            Some(a) => format!("{:?}:{}:{:?}:{}", a.kind, a.page, self.sim.phase, self.sim.current),
+            // jen druh a stránka (a vlak): stejná obrazovka po příjezdu/odjezdu běží dál – bez probliknutí a bez resetu scrollu
+            Some(a) => format!("{:?}:{}:{}", a.kind, a.page, self.route_key.as_deref().unwrap_or("")),
             None => String::new(),
         }
     }
