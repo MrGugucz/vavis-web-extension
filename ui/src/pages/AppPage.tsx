@@ -19,7 +19,7 @@ import { SettingsView } from "@/control/SettingsView";
 import { Dock } from "@/control/Dock";
 import { Splash } from "@/control/Splash";
 import { useAwayPause } from "@/control/Mascot";
-import { SetupWizard } from "@/control/SetupWizard";
+import { WlsekTour } from "@/control/WlsekTour";
 import { getSettings } from "@/lib/vavis/actions";
 import { cx } from "@/control/ui";
 import { Page, PanelPreview } from "@/control/Page";
@@ -45,6 +45,7 @@ function NavButton({
   return (
     <button
       type="button"
+      data-tour={`nav-${v.id}`}
       title={v.label}
       aria-current={active ? "page" : undefined}
       onClick={onClick}
@@ -66,15 +67,17 @@ function NavButton({
 function RidePage() {
   const h = useRideHeading();
   return (
-    <Page title={h.title} subtitle={h.subtitle} actions={<SourceSwitch />} scroll={false}>
+    <Page title={h.title} subtitle={h.subtitle} actions={<div data-tour="source"><SourceSwitch /></div>} scroll={false}>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_360px] gap-6 compact:grid-cols-[minmax(0,1fr)_300px] compact:gap-4">
         <section className="flex min-h-0 min-w-0 flex-col gap-3">
           <div className="flex min-h-0 flex-1 items-start justify-center">
-            <PanelPreview className="h-full" />
+            <PanelPreview className="h-full" tour="preview" />
           </div>
-          <RideToolbar />
+          <div data-tour="toolbar">
+            <RideToolbar />
+          </div>
         </section>
-        <aside className="-mr-3 min-h-0 overflow-auto pr-3">
+        <aside data-tour="route" className="-mr-3 min-h-0 overflow-auto pr-3">
           <RideView />
         </aside>
       </div>
@@ -86,9 +89,9 @@ export function AppPage() {
   const [view, setView] = useState<View>("ride");
   const [splash, setSplash] = useState(true);
   const [wizard, setWizard] = useState(false);
-  const [wizardRuns, setWizardRuns] = useState(0); // po průvodci znovu načíst Nastavení
+  const [wizardRuns, setWizardRuns] = useState(0); // po prohlídce znovu načíst Nastavení
 
-  // po úvodní animaci: první spuštění → průvodce
+  // po úvodní animaci: první spuštění → Wlšek pozdraví a provede aplikací
   useEffect(() => {
     if (splash) return;
     getSettings()
@@ -117,7 +120,9 @@ export function AppPage() {
         />
         <b className="truncate font-semibold">VAVIS Web Extension</b>
         <span className="flex-1" />
-        <HeaderEyes />
+        <div data-tour="eyes" className="flex">
+          <HeaderEyes />
+        </div>
       </header>
 
       <nav
@@ -158,14 +163,16 @@ export function AppPage() {
         )}
       </main>
 
-      <footer className="min-w-0 border-t border-c-line px-6 pt-3 pb-4 compact:px-3 compact:pt-2 compact:pb-2">
+      <footer data-tour="dock" className="min-w-0 border-t border-c-line px-6 pt-3 pb-4 compact:px-3 compact:pt-2 compact:pb-2">
         <Dock onOpenMessages={() => setView("messages")} />
       </footer>
       {wizard && (
-        <SetupWizard
+        <WlsekTour
+          onView={setView}
           onClose={() => {
             setWizard(false);
             setWizardRuns((n) => n + 1);
+            setView("ride");
           }}
         />
       )}

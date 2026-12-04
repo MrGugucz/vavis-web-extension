@@ -1,5 +1,5 @@
 // Základní prvky ovládání podle Gugu „Dvě oči“ (tlačítko, přepínač, pole, segmenty, oči). Barvy viz ui/DESIGN.md.
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -15,7 +15,7 @@ const VARIANTS: Record<Variant, string> = {
   danger: "bg-c-alarm border-c-alarm text-[#1d0b09] hover:brightness-105",
 };
 
-export function Btn({ variant = "default", className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+export function Btn({ variant = "default", className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; ref?: Ref<HTMLButtonElement> }) {
   return (
     <button
       type="button"

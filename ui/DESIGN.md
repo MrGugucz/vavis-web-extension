@@ -53,7 +53,7 @@ Názvy tokenů `c-*` zůstaly, hodnoty jsou z Gugu (Noc). Definice je v `src/ind
 Pravidla:
 
 - **Jedno oranžové tlačítko na obrazovku.** V okně je to F1 v doku. Ostatní hlavní akce (Hledat, Vysílat zprávu,
-  Uložit, Aktualizovat, Jet) jsou tichá tlačítka. Výjimkou je průvodce, kde dok není vidět: „Další“ / „Začít“ je oranžové.
+  Uložit, Aktualizovat, Jet) jsou tichá tlačítka. Výjimkou je prohlídka s Wlškem: „Dál“ / „Jedeme“ je oranžové.
 - **Zpoždění je oranžové** (týká se tě), ne červené. Červená zůstává jen chybám.
 - ČD modrá v okně není. Identitu VAVIS nese ikona (azurové V), úvodní 3D animace a panel ČD.
 
@@ -71,14 +71,21 @@ Při změně stavu oči jednou mrknou (160 ms). S `prefers-reduced-motion` bez a
 ## Písmo, tvary, pohyb
 
 - Rozhraní: Segoe UI Variable, čísla `tabular-nums`, zkratky Cascadia Mono.
-- Hlas: Nunito 900 (`@fontsource/nunito`, `--font-display`) jen pro titulek průvodce a věty prázdných stavů.
+- Hlas: Nunito 900 (`@fontsource/nunito`, `--font-display`) jen pro Wlškovy titulky v prohlídce a věty prázdných stavů.
 - Rádius 10 px prvky, 14 px plochy. Žádné stíny, karty v kartách ani barevné pruhy na okraji.
 - Ikony `lucide-react`, tah 2. Přechody 120–180 ms ease-out, stisk tlačítka posune o 1 px. Nic neběží ve smyčce.
 
 ## Maskot a podpis
 
-- Maskot jen v prázdných a chybových stavech (`Empty` v `control/ui.tsx`, obrázky v `src/assets/gugu/`):
-  žádný vlak (`gugu-you`), VAVIS.exe nedostupný (`gugu-oops`), bez dat VAVIS (`gugu-sleep`).
+- Maskot se jmenuje **Wlšek** (`control/Mascot.tsx`, nálady hlídá / kouká na tebe / jejda / spí). Je v prázdných,
+  čekacích a chybových stavech (`Empty` v `control/ui.tsx`) a v prohlídce. Nikdy v ovládacích prvcích.
+- Tlapky (`control/Paw.tsx`, tvary `pawShapes.ts` z návrhu „Wlškovy tlapky“): palec, mávání, ukazování, nápad, stop,
+  vé, OK, držení palců. Ukazující tlapka míří vždy na akci, nikdy přes text; u malých cílů je schválně komicky větší.
+- Prohlídka s Wlškem (`control/WlsekTour.tsx`) místo tutoriálu: při prvním spuštění „Ahoj, já jsem Wlšek.“ s mávající
+  tlapkou, pak tlapkou ukazuje na místa označená `data-tour` a cestou se nastaví složka VAVIS, RailDriver, OBS a zvuk.
+  Mluví lidsky a občas je trdlo (u očí nejdřív ukáže vedle), vysvětluje jednoduše, ale technicky správně.
+- Zvuky (`control/sfx.ts`): potichu „pop“, když Wlšek něco řekne, „hmmm“, když přemýšlí sám nad sebou. Vypínají se
+  v Nastavení → O aplikaci (Zvuky Wlška).
 - Podpis „gugu. studios“ je dole v Nastavení vedle verze. Veřejné README zůstává neosobní.
 
 ## Tón
@@ -97,6 +104,6 @@ Návrh: `gugu-intro/project/VAVIS-animace.dc.html`. Kód: `control/Mascot.tsx`, 
 - Smyčky (třída `gg-loop`) hrají dokola, dokud je okno aplikace aktivní. Mimo okno (vytabnuto do hry) stojí – `useAwayPause` dává `<html data-away>` podle zaměření okna z Tauri (WebView2 samo „focus“ po Alt+Tab neposílá).
 - Oči: hlídá a čeká mrknou jednou za 2,5 s, živě oranžové oko pomalu pulzuje.
 - Maskoti v prázdných stavech Jízdy: hlídá (kouká + čárový loader), jejda (nástup jednou, pak zavrtění á 4 s), kouká na tebe (oko tepe), spí (dech a „z“).
-- Jednorázové: „Uloženo“ (odskok), stisk F1 (pruží, oranžová kontrolka), štítek „Cestující zmáčkl“, krok průvodce (přijede zprava).
+- Jednorázové: „Uloženo“ (odskok), stisk F1 (pruží, oranžová kontrolka), štítek „Cestující zmáčkl“, Wlškova bublina (vyjede), tlapka přiletí a trochu přestřelí.
 - Jen po dobu stavu: hlášení hraje (oči živě, ekvalizér), načítání dat (čára, prvních 20 s), stahování aktualizace (čára podle %).
 - `prefers-reduced-motion` = bez animací. Panel ČD se nemění.

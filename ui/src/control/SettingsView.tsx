@@ -20,6 +20,7 @@ import {
 } from "@/lib/vavis/actions";
 import { DEFAULT_SHORTCUTS } from "@/lib/vavis/shortcuts";
 import { ShortcutsSection } from "./ShortcutsSection";
+import { setWlsekSfx, wlsekSay, wlsekSfxOn } from "./sfx";
 import { Btn, Eyes, Field, Section, Switch, cx } from "./ui";
 import { Columns, Page } from "./Page";
 import { useConnections } from "./StatusBar";
@@ -34,6 +35,7 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string; n?: number } | null>(null);
   const [upd, setUpd] = useState<UpdateState>({ kind: "idle" });
   const [version, setVersion] = useState("");
+  const [sfx, setSfx] = useState(wlsekSfxOn);
 
   useEffect(() => {
     getSettings().then((x) => {
@@ -317,9 +319,19 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
               draggable={false}
             />
           </div>
+          <Switch
+            checked={sfx}
+            onChange={(v) => {
+              setWlsekSfx(v);
+              setSfx(v);
+              if (v) wlsekSay("pop");
+            }}
+            label="Zvuky Wlška"
+            hint="Potichu „pop“, když Wlšek něco říká, a „hmmm“, když přemýšlí."
+          />
           <div>
             <Btn onClick={onOpenWizard}>
-              <Wand2 /> Spustit průvodce nastavením znovu
+              <Wand2 /> Projít aplikaci s Wlškem znovu
             </Btn>
           </div>
         </Section>

@@ -45,9 +45,10 @@ export function Columns({ children }: { children: ReactNode }) {
 }
 
 /** Živý náhled panelu ČD 16:9. */
-export function PanelPreview({ className }: { className?: string }) {
+export function PanelPreview({ className, tour }: { className?: string; tour?: string }) {
   return (
     <div
+      data-tour={tour}
       className={cx(
         "aspect-video max-w-full overflow-hidden rounded-[14px] border border-c-line bg-black",
         className,

@@ -137,6 +137,26 @@ body,
 .gg-z.late { animation-delay: -2s; }
 @keyframes gg-z { 0% { opacity: 0; transform: translate(-3px, 6px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(3px, -6px); } }
 
+/* Wlškova tlapka (návrh: gugu-intro/project/Tlapky.dc.html) – zápěstí dole uprostřed */
+.gg-paw-wave { transform-origin: 50% 85%; animation: gg-paw-wave 2.4s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes gg-paw-wave { 0%, 55%, 100% { transform: rotate(8deg); } 12% { transform: rotate(-8deg); } 24% { transform: rotate(12deg); } 36% { transform: rotate(-6deg); } 46% { transform: rotate(10deg); } }
+.gg-paw-bob { transform-origin: 50% 85%; animation: gg-paw-bob 2.2s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes gg-paw-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-3deg); } }
+/* ukazování: prst šťouchá směrem k cíli (ve vlastním směru tlapky) */
+.gg-paw-poke { animation: gg-paw-poke 1.1s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes gg-paw-poke { 0%, 100% { transform: translateX(-8px); } 45% { transform: translateX(2px); } 60% { transform: translateX(0); } }
+.gg-paw-jitter { transform-origin: 50% 85%; animation: gg-paw-jitter 1.6s linear infinite; }
+@keyframes gg-paw-jitter { 0%, 60%, 100% { transform: rotate(0); } 64% { transform: rotate(-4deg); } 68% { transform: rotate(4deg); } 72% { transform: rotate(-3deg); } 76% { transform: rotate(2deg); } }
+/* příchod tlapky: přiletí a trochu přestřelí – Wlšek je občas trdlo */
+.gg-paw-in { animation: gg-paw-in 520ms cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes gg-paw-in { from { opacity: 0; transform: translateX(-44px) scale(.5); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+/* bublina s řečí */
+.gg-say { animation: gg-say 260ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-say { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+/* prohlídka: zvýrazněné místo jemně dýchá */
+.gg-spot { animation: gg-spot 2s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes gg-spot { 0%, 100% { outline-offset: 2px; } 50% { outline-offset: 6px; } }
+
 /* čárový loader */
 .gg-line { stroke-dasharray: 40 160; animation: gg-line 2s cubic-bezier(.2, .8, .2, 1) infinite; }
 @keyframes gg-line { from { stroke-dashoffset: 40; } to { stroke-dashoffset: -160; } }
