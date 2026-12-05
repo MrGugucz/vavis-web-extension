@@ -1,6 +1,6 @@
 [package]
 name = "vavis-web-extension"
-version = "0.1.17"
+version = "0.1.18"
 description = "VAVIS Web Extension – informační panel pro Train Simulator Classic"
 authors = []
 license = ""
