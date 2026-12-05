@@ -249,6 +249,20 @@ pub async fn pick_vavis_dir(app: tauri::AppHandle) -> Option<String> {
     Some(p.display().to_string())
 }
 
+/// Výběr složky RailWorks (nebo knihovny Steamu): DLL v ní najdeme sami, ať se nemusí do plugins.
+#[tauri::command]
+pub async fn pick_railworks_dir(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let Some(picked) = app.dialog().file().set_title("Vyberte složku RailWorks (Train Simulator Classic)").blocking_pick_folder() else {
+        return Ok(None);
+    };
+    let dir = picked.into_path().map_err(|e| e.to_string())?;
+    match crate::raildriver::resolve_dll(&dir) {
+        Some(p) => Ok(Some(p.display().to_string())),
+        None => Err(format!("V „{}“ jsem RailDriver64.dll nenašel. Vyber složku RailWorks (v ní je plugins) nebo přímo DLL.", dir.display())),
+    }
+}
+
 #[tauri::command]
 pub async fn pick_dll_path(app: tauri::AppHandle) -> Option<String> {
     use tauri_plugin_dialog::DialogExt;

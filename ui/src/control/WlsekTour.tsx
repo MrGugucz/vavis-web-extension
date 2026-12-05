@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { invoke } from "@tauri-apps/api/core";
 import { ArrowLeft, ArrowRight, Check, Copy, FolderOpen, Volume2 } from "lucide-react";
 import { useVavis } from "@/lib/vavis/store";
-import { audioDevices, getSettings, networkInfo, pickDllPath, pickVavisDir, saveSettings, type NetworkInfo, type Settings } from "@/lib/vavis/actions";
+import { audioDevices, getSettings, networkInfo, pickRailworksDir, pickVavisDir, saveSettings, type NetworkInfo, type Settings } from "@/lib/vavis/actions";
 import { Mascot, type MascotKind } from "./Mascot";
 import { Paw, type PawKind } from "./Paw";
 import { wlsekHush, wlsekSay } from "./sfx";
@@ -209,18 +209,21 @@ const STEPS: Step[] = [
             </Status>
           ) : (
             <Status tone="warn">
-              Hmm… zatím ji nemám{rd.error ? ` (${rd.error})` : ""}. Bývá ve hře: <span className="text-c-muted">…\RailWorks\plugins\RailDriver64.dll</span>.
-              Bez ní jedu dál, jen bez rychlosti a GPS.
+              Hmm… zatím ji nemám. Ukaž mi složku hry RailWorks a DLL v ní najdu sám. Bez ní jedu dál, jen bez rychlosti a GPS.
             </Status>
           )}
           <div>
             <Btn
               onClick={async () => {
-                const p = await pickDllPath();
-                if (p) await c.update({ dllPath: p });
+                try {
+                  const p = await pickRailworksDir();
+                  if (p) await c.update({ dllPath: p });
+                } catch (e) {
+                  c.say(false, String(e));
+                }
               }}
             >
-              <FolderOpen /> Vybrat RailDriver64.dll…
+              <FolderOpen /> Vybrat složku RailWorks…
             </Btn>
           </div>
         </>

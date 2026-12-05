@@ -22,9 +22,79 @@ pub fn game_time_of_day(h: f32, m: f32, s: f32) -> Option<f64> {
 }
 const MPH_TO_KMH: f64 = 1.609344;
 
-/// Obvyklá umístění DLL (disky C–N, knihovny Steamu).
-pub fn find_dll_candidates() -> Vec<PathBuf> {
+const DLL_NAME: &str = "RailDriver64.dll";
+
+/// Z cesty od uživatele najde RailDriver64.dll: přímo soubor, nebo složka RailWorks, plugins,
+/// knihovna Steamu (…\SteamLibrary) či její steamapps – ať nemusí proklikávat až do plugins.
+pub fn resolve_dll(p: &Path) -> Option<PathBuf> {
+    if p.is_file() {
+        return Some(p.to_path_buf());
+    }
+    if !p.is_dir() {
+        return None;
+    }
+    [
+        DLL_NAME,
+        r"plugins\RailDriver64.dll",
+        DLL_TAIL,
+        r"common\RailWorks\plugins\RailDriver64.dll",
+        r"steamapps\common\RailWorks\plugins\RailDriver64.dll",
+    ]
+    .iter()
+    .map(|t| p.join(t))
+    .find(|c| c.is_file())
+}
+
+/// Cesty knihoven z libraryfolders.vdf Steamu (řádky `"path"  "D:\SteamLibrary"`).
+pub fn parse_library_folders(vdf: &str) -> Vec<PathBuf> {
+    let re = Regex::new(r#"(?m)^\s*"path"\s+"([^"]+)""#).unwrap();
+    re.captures_iter(vdf).map(|c| PathBuf::from(c[1].replace(r"\\", r"\"))).collect()
+}
+
+/// Kořen Steamu z registru (instalace může být kdekoli, nejen v Program Files).
+#[cfg(windows)]
+fn steam_root_from_registry() -> Vec<PathBuf> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let mut out = Vec::new();
+    for (key, value) in [(r"HKCU\Software\Valve\Steam", "SteamPath"), (r"HKLM\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath")] {
+        let Ok(o) = std::process::Command::new("reg").args(["query", key, "/v", value]).creation_flags(CREATE_NO_WINDOW).output() else { continue };
+        let text = String::from_utf8_lossy(&o.stdout);
+        if let Some(line) = text.lines().find(|l| l.contains("REG_SZ")) {
+            if let Some(v) = line.split("REG_SZ").nth(1) {
+                out.push(PathBuf::from(v.trim().replace('/', r"\")));
+            }
+        }
+    }
+    out
+}
+#[cfg(not(windows))]
+fn steam_root_from_registry() -> Vec<PathBuf> {
+    Vec::new()
+}
+
+/// Knihovny Steamu (kořen + všechny z libraryfolders.vdf); zjišťuje se jednou za běh.
+fn steam_libraries() -> &'static [PathBuf] {
+    static LIBS: std::sync::OnceLock<Vec<PathBuf>> = std::sync::OnceLock::new();
+    LIBS.get_or_init(|| {
+        let mut roots = steam_root_from_registry();
+        roots.push(PathBuf::from(r"C:\Program Files (x86)\Steam"));
+        let mut libs: Vec<PathBuf> = Vec::new();
+        for r in roots {
+            if let Ok(vdf) = std::fs::read_to_string(r.join(r"steamapps\libraryfolders.vdf")) {
+                libs.extend(parse_library_folders(&vdf));
+            }
+            libs.push(r);
+        }
+        let mut seen = std::collections::HashSet::new();
+        libs.retain(|p| seen.insert(p.to_string_lossy().to_lowercase()));
+        libs
+    })
+}
+
+/// Obvyklá umístění DLL: nejdřív knihovny Steamu podle Steamu samotného, pak odhad na discích C–N.
+pub fn find_dll_candidates() -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = steam_libraries().iter().map(|l| l.join(r"steamapps\common").join(DLL_TAIL)).collect();
     for d in 'C'..='N' {
         for base in [r"SteamLibrary\steamapps\common", r"Steam\steamapps\common", r"Program Files (x86)\Steam\steamapps\common", r"Program Files\Steam\steamapps\common"] {
             out.push(PathBuf::from(format!(r"{d}:\{base}\{DLL_TAIL}")));
@@ -207,8 +277,13 @@ fn run(path: Arc<Mutex<Option<PathBuf>>>, speed_choice: Arc<Mutex<SpeedOverride>
         }
         if dll.is_none() {
             if retry_in == 0 {
-                let p = path.lock().unwrap().clone().or_else(autodetect_dll);
-                status = RailDriverStatus { dll_path: p.as_ref().map(|p| p.display().to_string()), ..Default::default() };
+                // uživatel mohl vybrat i jen složku RailWorks – DLL v ní dohledáme
+                let user = path.lock().unwrap().clone();
+                let p = match &user {
+                    Some(u) => resolve_dll(u),
+                    None => autodetect_dll(),
+                };
+                status = RailDriverStatus { dll_path: p.as_ref().or(user.as_ref()).map(|p| p.display().to_string()), ..Default::default() };
                 match p.as_deref().map(Dll::open) {
                     Some(Ok(d)) => {
                         dll = Some(d);
@@ -217,7 +292,12 @@ fn run(path: Arc<Mutex<Option<PathBuf>>>, speed_choice: Arc<Mutex<SpeedOverride>
                         speed = None;
                     }
                     Some(Err(e)) => status.error = Some(e),
-                    None => status.error = Some("RailDriver64.dll nenalezena – nastavte cestu v Nastavení".into()),
+                    None => {
+                        status.error = Some(match &user {
+                            Some(u) => format!("V „{}“ jsem RailDriver64.dll nenašel – vyber složku RailWorks nebo přímo DLL", u.display()),
+                            None => "RailDriver64.dll nenalezena – vyber složku RailWorks v pohledu RailDriver".into(),
+                        })
+                    }
                 }
                 retry_in = 5;
             }

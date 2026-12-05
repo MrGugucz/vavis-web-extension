@@ -51,6 +51,7 @@ pub fn run() {
             app::audio_devices,
             app::pick_vavis_dir,
             app::pick_dll_path,
+            app::pick_railworks_dir,
         ])
         .run(tauri::generate_context!())
         .expect("chyba při spuštění aplikace");

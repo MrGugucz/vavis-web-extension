@@ -93,3 +93,41 @@ fn speed_settings_default_auto() {
     let s: Settings = serde_json::from_str(r#"{"speedController":"Rychlomer","speedUnit":"kmh"}"#).unwrap();
     assert_eq!((s.speed_controller.as_deref(), s.speed_unit.kph()), (Some("Rychlomer"), Some(true)));
 }
+
+#[test]
+fn dll_found_from_railworks_or_steam_library_folder() {
+    use vavis_web_extension::raildriver::resolve_dll;
+    let root = std::env::temp_dir().join(format!("vavis-rd-{}", std::process::id()));
+    let rw = root.join("steamapps").join("common").join("RailWorks");
+    let plugins = rw.join("plugins");
+    std::fs::create_dir_all(&plugins).unwrap();
+    let dll = plugins.join("RailDriver64.dll");
+    std::fs::write(&dll, b"x").unwrap();
+    // složka RailWorks, plugins, knihovna Steamu i přímo soubor
+    for p in [&rw, &plugins, &root, &dll] {
+        assert_eq!(resolve_dll(p).as_deref(), Some(dll.as_path()), "{}", p.display());
+    }
+    assert_eq!(resolve_dll(&root.join("nic")), None);
+    std::fs::create_dir_all(root.join("prazdna")).unwrap();
+    assert_eq!(resolve_dll(&root.join("prazdna")), None);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn steam_library_folders_parsed() {
+    use vavis_web_extension::raildriver::parse_library_folders;
+    // libraryfolders.vdf má zdvojená zpětná lomítka
+    let vdf = r#""libraryfolders"
+{
+	"0"
+	{
+		"path"		"C:\\Program Files (x86)\\Steam"
+	}
+	"1"
+	{
+		"path"		"D:\\SteamLibrary"
+	}
+}"#;
+    let libs = parse_library_folders(vdf);
+    assert_eq!(libs, vec![std::path::PathBuf::from(r"C:\Program Files (x86)\Steam"), std::path::PathBuf::from(r"D:\SteamLibrary")]);
+}

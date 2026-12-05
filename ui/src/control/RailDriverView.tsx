@@ -5,6 +5,7 @@ import { useVavis } from "@/lib/vavis/store";
 import {
   getSettings,
   pickDllPath,
+  pickRailworksDir,
   saveSettings,
   type SpeedUnit,
 } from "@/lib/vavis/actions";
@@ -31,11 +32,17 @@ export function RailDriverView() {
   const rd = s.raildriver;
   const v = rd.lastValue;
 
-  const choose = async () => {
-    const p = await pickDllPath();
-    if (!p) return;
-    const cur = await getSettings();
-    await saveSettings({ ...cur, dllPath: p });
+  const [pickErr, setPickErr] = useState<string | null>(null);
+  const choose = async (pick: () => Promise<string | null>) => {
+    setPickErr(null);
+    try {
+      const p = await pick();
+      if (!p) return;
+      const cur = await getSettings();
+      await saveSettings({ ...cur, dllPath: p });
+    } catch (e) {
+      setPickErr(String(e));
+    }
   };
   const auto = async () => {
     const cur = await getSettings();
@@ -90,24 +97,31 @@ export function RailDriverView() {
                   ? v && !s.liveStale
                     ? "Živě – data přicházejí"
                     : "Čeká na tebe – spusť scénář a nastup do lokomotivy"
-                  : "Nenačtena – vyber DLL ručně"
+                  : "Nenačtena – vyber složku RailWorks"
               }
             />
-            {rd.error ? (
-              <span className="text-[12px] text-c-bad">{rd.error}</span>
+            {pickErr || rd.error ? (
+              <span className="text-[12px] text-c-bad">{pickErr ?? rd.error}</span>
             ) : null}
             <span className="break-all text-[12px] text-c-muted">
               {rd.dllPath ?? "Cesta nenalezena"}
             </span>
           </div>
-          <div className="flex gap-2">
-            <Btn onClick={() => void choose()}>
-              <FolderOpen /> Vybrat DLL…
+          <div className="flex flex-wrap gap-2">
+            <Btn onClick={() => void choose(pickRailworksDir)}>
+              <FolderOpen /> Vybrat složku RailWorks…
+            </Btn>
+            <Btn variant="ghost" onClick={() => void choose(pickDllPath)}>
+              Vybrat přímo DLL…
             </Btn>
             <Btn variant="ghost" onClick={() => void auto()}>
               Hledat automaticky
             </Btn>
           </div>
+          <p className="m-0 text-[12px] text-c-muted">
+            Stačí složka hry (…\steamapps\common\RailWorks), RailDriver64.dll v ní najdu sám. Automaticky prohledám i knihovny
+            Steamu.
+          </p>
         </Section>
 
         <Section title="Rychloměr">

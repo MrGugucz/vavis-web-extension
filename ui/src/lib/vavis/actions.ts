@@ -119,6 +119,8 @@ export const saveSettings = async (settings: Settings) => {
 export const shortcutErrors = () => invoke<string[]>("shortcut_errors");
 export const pickVavisDir = () => invoke<string | null>("pick_vavis_dir");
 export const pickDllPath = () => invoke<string | null>("pick_dll_path");
+/** Výběr složky RailWorks: vrátí cestu k nalezené RailDriver64.dll, null = zrušeno; chyba = v ní DLL není. */
+export const pickRailworksDir = () => invoke<string | null>("pick_railworks_dir");
 export const audioDevices = () => invoke<string[]>("audio_devices");
 
 /** Adresa lokálního serveru pro okno aplikace (http://127.0.0.1:port). */
