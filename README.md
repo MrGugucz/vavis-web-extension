@@ -81,6 +81,8 @@ cd src-tauri; cargo test
 
 ### Vydání nové verze
 
+Co se mezi verzemi změnilo, je v [CHANGELOG.md](CHANGELOG.md).
+
 1. Zvýšit verzi v `src-tauri\tauri.conf.json`, `src-tauri\Cargo.toml` a `package.json`.
 2. Spustit `.\scripts\release.ps1 -Notes "Co je nového"` – sestaví podepsaný instalátor, vytvoří `latest.json`
    a vydá je na GitHubu.
