@@ -19,6 +19,7 @@ Streamer v šeru u druhého monitoru, hra a OBS běží souběžně. Ovládá se
     Vlevo náhled 16:9 a jedna lišta (Jet/Pauza, Další stanice, Konečná, Znovu, Zrychlení; s VAVIS.exe jen Odjezd).
     Vpravo skupiny Vlak (jen simulace), Trasa a Ovládání (řízení nebo hodiny, přepínače, zpoždění). Detail připojení je v nápovědě Očí.
   - **Zprávy:** formulář operativní zprávy a vedle živý náhled panelu.
+  - **Opravy:** zatím **bez designu** (funkční kostra, viz `docs/opravy.md`) – čeká na převod do Gugu.
   - **Sdílení, RailDriver, Nastavení:** skupiny ve dvou sloupcích (`Columns`), v úzkém okně v jednom.
 - **Dole dok F1–F5:** Na znamení, Čekání na přípoj, WC mimo provoz, Operativní zpráva, Připnout obrazovku.
   Klávesy jdou změnit v Nastavení, každá může být globální.

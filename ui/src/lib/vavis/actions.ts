@@ -123,6 +123,45 @@ export const pickDllPath = () => invoke<string | null>("pick_dll_path");
 export const pickRailworksDir = () => invoke<string | null>("pick_railworks_dir");
 export const audioDevices = () => invoke<string[]>("audio_devices");
 
+/** Oprava souboru VAVIS (src-tauri/src/repair.rs, docs/opravy.md). */
+export interface RepairStatus {
+  id: string;
+  label: string;
+  targetPath: string;
+  targetExists: boolean;
+  /** Opravený soubor dodaný s aplikací, null = žádný. */
+  bundledFix: string | null;
+  /** Soubor ve VAVIS je stejný jako dodaná oprava. */
+  applied: boolean;
+  /** Názvy záloh, nejnovější první. */
+  backups: string[];
+}
+export const repairStatus = () => invoke<RepairStatus[]>("repair_status");
+/** source = cesta k souboru; null = oprava dodaná s aplikací. Vrací zprávu pro uživatele. */
+export const repairApply = (id: string, source: string | null) => invoke<string>("repair_apply", { id, source });
+export const repairRestore = (id: string, backup: string) => invoke<string>("repair_restore", { id, backup });
+export const repairPickFile = () => invoke<string | null>("repair_pick_file");
+/** Hlas soupravy Bee238 v Config.xml: new = gong1, old = gong; kacena = CZ3, andula = CZ4. */
+export type Gong = "new" | "old";
+export type Voice = "kacena" | "andula";
+export interface VoiceSettings {
+  gong: Gong;
+  voice: Voice;
+  trainName: boolean;
+}
+export interface VoiceState {
+  selectedComposition: string;
+  /** null = v Config.xml je hodnota, kterou přepínač nezná (viz raw*). */
+  gong: Gong | null;
+  voice: Voice | null;
+  trainName: boolean | null;
+  rawGong: string | null;
+  rawLangFolders: string | null;
+}
+export const voiceStatus = () => invoke<VoiceState>("voice_status");
+export const voiceSave = (settings: VoiceSettings) => invoke<string>("voice_save", { settings });
+export const repairOpenBackups =() => invoke<void>("repair_open_backups");
+
 /** Adresa lokálního serveru pro okno aplikace (http://127.0.0.1:port). */
 export async function serverOrigin(): Promise<string> {
   const n = await networkInfo();

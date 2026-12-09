@@ -38,6 +38,9 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "resources": {
+      "resources/opravy/": "opravy/"
+    },
     "shortDescription": "Informační panel ČD VAVIS pro OBS a mobil",
     "windows": {
       "nsis": {

@@ -139,7 +139,7 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
             label="Složka VAVIS"
             hint={
               s.dataLoaded && s.dataStats
-                ? `Načteno ${s.dataStats.trains.toLocaleString("cs-CZ")} vlaků a ${s.dataStats.stations.toLocaleString("cs-CZ")} stanic. Soubory VAVIS se jen čtou.`
+                ? `Načteno ${s.dataStats.trains.toLocaleString("cs-CZ")} vlaků a ${s.dataStats.stations.toLocaleString("cs-CZ")} stanic. Soubory VAVIS se jen čtou, zapisuje do nich jen pohled Opravy.`
                 : "Data nejsou načtená. Složka musí obsahovat Data\\TimeTable.xml."
             }
           >

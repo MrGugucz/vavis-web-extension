@@ -8,7 +8,7 @@ Ukazuje stejný panel jako ve vlaku a posílá ho:
 - do vlastního okna aplikace, odkud vše ovládáš během streamu.
 
 Hlavním „mozkem“ zůstává **VAVIS.exe** – aplikace si od něj bere data o vlaku a z `RailDriver64.dll`
-rychlost a polohu GPS. Do souborů VAVIS nic nezapisuje.
+rychlost a polohu GPS. Do souborů VAVIS nic nezapisuje – kromě pohledu **Opravy**, a to jen na kliknutí a se zálohou.
 
 ## Instalace
 
@@ -43,6 +43,14 @@ rychlost a polohu GPS. Do souborů VAVIS nic nezapisuje.
 Od verze 0.1.2 aplikace při spuštění zkontroluje, jestli je na GitHubu novější verze. Když ano, ukáže nahoře lištu
 **„Je dostupná verze … – Aktualizovat“**. Nic se neinstaluje samo – až po kliknutí se nová verze stáhne, nainstaluje
 a aplikace se znovu spustí. Kontrolu jde vypnout v **Nastavení → Aktualizace**, kde je i tlačítko **Zkontrolovat teď**.
+
+## Opravy souborů VAVIS
+
+Pohled **Opravy** umí nahradit `Data\TimeTable.xml` nebo `Data\Config.xml` ve složce VAVIS opravenou verzí.
+Původní soubor se vždy nejdřív zazálohuje do `%APPDATA%\VavisWebExtension\zalohy\` a jde ho tam vrátit.
+Nahoře v pohledu jde u soupravy Bee238 přepnout znělku (nový / starý gong), hlas (Kačena / Andula) a hlášení
+jména vlaku. Je to jediná funkce, která do složky VAVIS zapisuje, a jen po kliknutí. Ideálně při tom mít zavřený VAVIS.exe.
+Zatím bez finálního vzhledu – podrobnosti v [docs/opravy.md](docs/opravy.md).
 
 ## Řešení problémů
 

@@ -13,6 +13,7 @@ pub mod engine;
 pub mod app;
 pub mod window_size;
 pub mod hotkeys;
+pub mod repair;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -52,6 +53,13 @@ pub fn run() {
             app::pick_vavis_dir,
             app::pick_dll_path,
             app::pick_railworks_dir,
+            app::repair_status,
+            app::repair_apply,
+            app::repair_restore,
+            app::repair_pick_file,
+            app::repair_open_backups,
+            app::voice_status,
+            app::voice_save,
         ])
         .run(tauri::generate_context!())
         .expect("chyba při spuštění aplikace");

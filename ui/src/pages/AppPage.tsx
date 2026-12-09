@@ -7,6 +7,7 @@ import {
   QrCode,
   Settings as SettingsIcon,
   TrainFront,
+  Wrench,
 } from "lucide-react";
 import { connectVavis } from "@/lib/vavis/socket";
 import { HeaderEyes, useRideHeading } from "@/control/StatusBar";
@@ -16,6 +17,7 @@ import { MessagesView } from "@/control/MessagesView";
 import { ShareView } from "@/control/ShareView";
 import { RailDriverView } from "@/control/RailDriverView";
 import { SettingsView } from "@/control/SettingsView";
+import { RepairView } from "@/control/RepairView";
 import { Dock } from "@/control/Dock";
 import { Splash } from "@/control/Splash";
 import { useAwayPause } from "@/control/Mascot";
@@ -24,13 +26,15 @@ import { getSettings } from "@/lib/vavis/actions";
 import { cx } from "@/control/ui";
 import { Page, PanelPreview } from "@/control/Page";
 
-type View = "ride" | "messages" | "share" | "raildriver" | "settings";
+type View = "ride" | "messages" | "share" | "raildriver" | "repair" | "settings";
 
 const VIEWS: { id: View; label: string; icon: ReactNode }[] = [
   { id: "ride", label: "Jízda", icon: <TrainFront /> },
   { id: "messages", label: "Zprávy", icon: <MessageSquare /> },
   { id: "share", label: "Sdílení", icon: <QrCode /> },
   { id: "raildriver", label: "RailDriver", icon: <Gauge /> },
+  // Opravy: zatím bez designu, viz docs/opravy.md
+  { id: "repair", label: "Opravy", icon: <Wrench /> },
 ];
 
 function NavButton({
@@ -158,6 +162,7 @@ export function AppPage() {
         {view === "messages" && <MessagesView />}
         {view === "share" && <ShareView />}
         {view === "raildriver" && <RailDriverView />}
+        {view === "repair" && <RepairView />}
         {view === "settings" && (
           <SettingsView key={wizardRuns} onOpenWizard={() => setWizard(true)} />
         )}

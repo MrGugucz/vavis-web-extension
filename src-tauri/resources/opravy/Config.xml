@@ -1,0 +1,54 @@
+<config>
+  <defaultLanguage>CZ</defaultLanguage>
+  
+  <shortcuts>
+    <announcementKey>N</announcementKey>
+  </shortcuts>
+  
+  <gpsSettings>
+    <mode>RailWorks</mode> <!-- "OpenRails", "SimRail", "RailWorks", nebo "None" -->
+    <openRails>
+      <serverIp>127.0.0.1</serverIp>
+      <serverPort>30000</serverPort>
+    </openRails>
+	<simRail>
+      <serverCode>cz1</serverCode>
+      <apiUrl>https://panel.simrail.eu:8084/trains-open</apiUrl>
+    </simRail>
+  </gpsSettings>
+  
+  <trainCategories>
+    <category name="HighQuality">EC,IC,R,Rx,ES,EN,RLJ,RJ,SC,EIP,MPE</category>
+    <category name="Standard">Os,Sp</category>
+  </trainCategories>
+  
+  <selectedComposition id="Bee238" />
+  
+  <trainCompositions>
+    <composition id="471+071+971" description="řazení pro jednotku 471+071+971">
+      <vehicle type="471" />
+      <vehicle type="071" />
+      <vehicle type="971" />
+    </composition>
+	<composition id="814+914K" description="řazení pro jednotku 471+071+971">
+      <vehicle type="814K" />
+      <vehicle type="914K" />
+    </composition>
+	<composition id="Bee238" description="řazení pro jednotku 471+071+971">
+      <vehicle type="Bee238" />
+    </composition>
+	<composition id="550" description="Jednotka Moravie">
+      <vehicle type="550" />
+    </composition>
+  </trainCompositions>
+  
+  <vehicles>
+    <vehicle type="471" langFolders="CZ4,GB2" gongType="gong" fixedNumber="CZ" Humoreska="true" announceTrainName="false" />
+    <vehicle type="071" langFolders="CZ4,GB2" gongType="gong" fixedNumber="CZ" Humoreska="true" announceTrainName="false" />
+    <vehicle type="971" langFolders="CZ4,GB2" gongType="gong" fixedNumber="CZ" Humoreska="true" announceTrainName="false" />
+	<vehicle type="814K" langFolders="CZ3" gongType="gong1" Humoreska="true" announceTrainName="false" />
+	<vehicle type="914K" langFolders="CZ3" gongType="gong1" Humoreska="true" announceTrainName="false" />
+	<vehicle type="Bee238" langFolders="CZ3,GB2" gongType="gong1" Humoreska="true" announceTrainName="false" />
+	<vehicle type="550" langFolders="CZ5" gongType="gong" Humoreska="true" announceTrainName="false" />
+  </vehicles>
+</config>

@@ -281,6 +281,93 @@ pub fn test_announcement(state: St) -> Result<(), String> {
     Ok(())
 }
 
+// ---------- opravy souborů VAVIS (repair.rs, docs/opravy.md) ----------
+
+/// Složka s opravenými soubory dodanými s aplikací (`opravy\` v instalaci, viz `bundle.resources`).
+fn repair_fix_dir(app: &tauri::AppHandle) -> Option<PathBuf> {
+    use tauri::Manager;
+    app.path().resource_dir().ok().map(|d| d.join("opravy")).filter(|d| d.is_dir())
+}
+
+fn current_vavis_dir(state: &AppState) -> Result<PathBuf, String> {
+    state.vavis_dir.borrow().clone().ok_or_else(|| "Složka VAVIS není nastavena".into())
+}
+
+#[tauri::command]
+pub fn repair_status(app: tauri::AppHandle, state: St) -> Result<Vec<crate::repair::RepairStatus>, String> {
+    let dir = current_vavis_dir(&state)?;
+    Ok(crate::repair::status(&dir, repair_fix_dir(&app).as_deref(), &crate::repair::default_backup_dir()))
+}
+
+/// Po zápisu: jízdní řád se čte jen při startu, tak ho načíst znovu.
+fn after_repair(state: &AppState, t: &crate::repair::RepairTarget, dir: PathBuf, backup: Option<PathBuf>) -> String {
+    if t.reload_data {
+        load_data_async(dir, state.engine.clone(), state.data.clone());
+    }
+    match backup {
+        Some(b) => format!("Hotovo. Původní soubor je zazálohovaný v {}.", b.display()),
+        None => "Hotovo. Původní soubor neexistoval, záloha není.".into(),
+    }
+}
+
+/// `source` = cesta k vybranému souboru; None = oprava dodaná s aplikací.
+#[tauri::command]
+pub fn repair_apply(app: tauri::AppHandle, state: St, id: String, source: Option<String>) -> Result<String, String> {
+    let t = crate::repair::target(&id).ok_or_else(|| format!("Neznámá oprava {id}"))?;
+    let dir = current_vavis_dir(&state)?;
+    let src = match source {
+        Some(s) => PathBuf::from(s),
+        None => crate::repair::bundled_fix(repair_fix_dir(&app).as_deref(), t).ok_or("S aplikací není dodaná žádná oprava tohoto souboru")?,
+    };
+    let backup = crate::repair::apply(&dir, t, &src, &crate::repair::default_backup_dir())?;
+    log::info!("Oprava {id}: {} → {}", src.display(), dir.join(t.rel_path).display());
+    Ok(after_repair(&state, t, dir, backup))
+}
+
+#[tauri::command]
+pub fn repair_restore(state: St, id: String, backup: String) -> Result<String, String> {
+    let t = crate::repair::target(&id).ok_or_else(|| format!("Neznámá oprava {id}"))?;
+    let dir = current_vavis_dir(&state)?;
+    let b = crate::repair::restore(&dir, t, &backup, &crate::repair::default_backup_dir())?;
+    log::info!("Oprava {id}: vrácena záloha {backup}");
+    Ok(after_repair(&state, t, dir, b))
+}
+
+/// Hlas soupravy Bee238 v Config.xml (znělka, Kačena/Andula, jméno vlaku).
+#[tauri::command]
+pub fn voice_status(state: St) -> Result<crate::repair::VoiceState, String> {
+    crate::repair::voice_status(&current_vavis_dir(&state)?)
+}
+
+/// Naše hlášení čtou Config.xml pokaždé, takže se změna projeví hned. Kdy si ho znovu načte VAVIS.exe, neověřeno.
+#[tauri::command]
+pub fn voice_save(state: St, settings: crate::repair::VoiceSettings) -> Result<String, String> {
+    let dir = current_vavis_dir(&state)?;
+    match crate::repair::set_voice(&dir, settings, &crate::repair::default_backup_dir())? {
+        Some(b) => {
+            log::info!("Hlas Bee238: {settings:?}");
+            Ok(format!("Uloženo do Config.xml. Původní soubor je zazálohovaný v {}.", b.display()))
+        }
+        None => Ok("Beze změny – Config.xml už takhle je.".into()),
+    }
+}
+
+#[tauri::command]
+pub async fn repair_pick_file(app: tauri::AppHandle) -> Option<String> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = app.dialog().file().set_title("Vyberte opravený soubor").add_filter("XML", &["xml"]).blocking_pick_file()?;
+    let p = picked.into_path().ok()?;
+    Some(p.display().to_string())
+}
+
+#[tauri::command]
+pub fn repair_open_backups() -> Result<(), String> {
+    let dir = crate::repair::default_backup_dir();
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::process::Command::new("explorer").arg(&dir).spawn().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 /// Ručně vybraný rychloměr z Nastavení pro vlákno RailDriveru.
 fn speed_override(settings: &Settings) -> crate::raildriver::SpeedOverride {
     settings.speed_controller.clone().filter(|n| !n.is_empty()).map(|n| (n, settings.speed_unit.kph()))

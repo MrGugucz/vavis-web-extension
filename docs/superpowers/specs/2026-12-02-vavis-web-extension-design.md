@@ -141,6 +141,8 @@ vaviswebextension/
   `Data\TimeTable.xml`, `Data\Parameters.json` a `WebPanel\wwwroot\xml\StationNames.xml`.
 - Doplnění prioritních stanic (dnes skript `vavis-fix-priority.mjs`) se provede **v paměti při načtení**
   podle vestavěného seznamu (`priority-stations.json`) – soubory VAVIS se nemění.
+- **Výjimka (2026-12-09):** pohled Opravy umí na kliknutí nahradit `TimeTable.xml` / `Config.xml` opravenou verzí
+  se zálohou – viz `docs/opravy.md`.
 - Načtení běží na pozadí; GUI mezitím ukazuje „Načítám data…“.
 
 ### 5.7 Stránky pro OBS a zařízení

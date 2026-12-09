@@ -1,0 +1,2 @@
+# Opravene soubory VAVIS (docs/opravy.md) se nahravaji bajt po bajtu - bez prevodu koncu radku.
+src-tauri/resources/opravy/*.xml -text
