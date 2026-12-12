@@ -653,7 +653,10 @@ export function WlsekTour({ onClose, onView }: { onClose: () => void; onView: (v
       {L ? (
         <div
           aria-hidden
-          className="gg-loop gg-spot pointer-events-none fixed rounded-[12px] transition-[left,top,width,height] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
+          className={cx(
+            "gg-loop pointer-events-none fixed rounded-[12px] transition-[left,top,width,height] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none",
+            st.target === "tab-repair" ? "gg-spot-in" : "gg-spot",
+          )}
           style={{
             left: L.spot.l,
             top: L.spot.t,

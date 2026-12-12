@@ -1,5 +1,5 @@
 // Stránka podle kostry Gugu: titulek s vedlejšími akcemi, pod ním pruhy, pak obsah.
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { VavisPanel } from "@/display/VavisPanel";
 import { UpdateBanner } from "./Updates";
 import { Title, cx } from "./ui";
@@ -9,6 +9,7 @@ export function Page({
   subtitle,
   actions,
   tabs,
+  tabDir,
   children,
   scroll = true,
 }: {
@@ -17,6 +18,8 @@ export function Page({
   actions?: ReactNode;
   /** Záložky pod titulkem (Tabs). */
   tabs?: ReactNode;
+  /** Obsah záložky přijede ze strany výběru: 1 = zprava, -1 = zleva. */
+  tabDir?: 1 | -1;
   children: ReactNode;
   scroll?: boolean;
 }) {
@@ -31,7 +34,9 @@ export function Page({
         className={cx(
           "min-h-0 min-w-0 flex-1",
           scroll ? "-mr-3 overflow-auto pr-3" : "flex flex-col",
+          tabDir && "gg-tab-in",
         )}
+        style={tabDir ? ({ "--gg-dir": tabDir } as CSSProperties) : undefined}
       >
         {children}
       </div>

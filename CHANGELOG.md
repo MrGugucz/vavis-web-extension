@@ -14,7 +14,11 @@ Obsahuje všechno z 0.1.19 a navíc:
   - hlas Bee238 přepínači (Nový/Starý gong, Kačena/Andula, Jméno vlaku Ano/Ne), Uložit jen při změně,
   - bez složky VAVIS prázdný stav se spícím Wlškem.
 - **Opravy v prohlídce s Wlškem:** nový krok ukazuje na záložku Opravy, vysvětlí je a nabídne „Nahrát opravy“ rovnou z prohlídky.
-- Nové prvky mají animace (dialog, pruh, stav, nová záloha, podtržení záložky). Smyčky stojí mimo okno, při omezeném pohybu nic.
+- Animace nových prvků podle návrhu `gugu-intro/project/VAVIS-opravy-animace.dc.html`: podtržení záložky přeběhne a obsah
+  přijede ze strany, kroky Záloha → Kontrola → Zápis s pruhem, karta blikne obrysem po nahrání, palec v pruhu Hotovo naskočí,
+  chybový pruh zavrtí, dialog přijede i odejde a tlapka „počkej“ vyskočí, nová záloha rozevře místo, jezdec přepínačů
+  (všechny Segmented v aplikaci) dojede pod volbu, tečka u neuloženého hlasu, v prohlídce světlo dosedne na záložku Opravy.
+  Smyčky stojí mimo okno, při omezeném pohybu nic.
 - Zvuky Wlška: pop po úspěšném nahrání, hmmm při chybě.
 
 Ověřeno v náhledu se simulovaným jádrem (záložky, nahrání, dialog, krok prohlídky). V běžící aplikaci ještě ne.

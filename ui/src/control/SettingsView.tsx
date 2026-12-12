@@ -132,7 +132,7 @@ export function SettingsView({ onOpenWizard, tabs }: { onOpenWizard: () => void;
   );
 
   return (
-    <Page title="Nastavení" actions={saveBar} tabs={tabs}>
+    <Page title="Nastavení" actions={saveBar} tabs={tabs} tabDir={tabs ? -1 : undefined}>
       <Columns>
         <Section title="Data VAVIS">
           <Field

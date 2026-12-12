@@ -157,17 +157,75 @@ body,
 .gg-spot { animation: gg-spot 2s cubic-bezier(.4, 0, .6, 1) infinite; }
 @keyframes gg-spot { 0%, 100% { outline-offset: 2px; } 50% { outline-offset: 6px; } }
 
-/* Opravy (0.1.20) – zatím základní, finální podoba z návrhu VAVIS-opravy-animace */
-.gg-fade-in { animation: gg-fade-in 180ms cubic-bezier(.2, .8, .2, 1) both; }
-@keyframes gg-fade-in { from { opacity: 0; } }
-.gg-dialog-in { animation: gg-dialog-in 260ms cubic-bezier(.2, .8, .2, 1) both; }
-@keyframes gg-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+/* ── Opravy 0.1.20 (návrh: gugu-intro/project/VAVIS-opravy-animace.dc.html) ──
+   Jednorázové ≤ 400 ms, easing (.2,.8,.2,1). Smyčky jen s .gg-loop.
+   Při omezeném pohybu animace vypne stávající pravidlo [class*="gg-"]. */
+
+/* 1 · Záložky Nastavení / Opravy – podtržení přeběhne:
+   stará linka se stáhne k nové záložce, nová vyroste od staré. */
+.gg-tab-line { transition: transform 160ms cubic-bezier(.2, .8, .2, 1); }
+[role="tab"]:first-child .gg-tab-line { transform-origin: 100% 50%; }
+[role="tab"]:last-child .gg-tab-line { transform-origin: 0 50%; }
+[role="tab"][aria-selected="true"] .gg-tab-line { transition-duration: 220ms; transition-delay: 60ms; }
+/* obsah záložky přijede ze strany výběru: --gg-dir 1 = doprava, -1 = doleva */
+.gg-tab-in { animation: gg-tab-in 240ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-tab-in { from { opacity: 0; transform: translateX(calc(var(--gg-dir, 1) * 12px)); } }
+
+/* 2 · Stav opravy (key={state}): text najede, tečka pukne,
+   karta jednou obtáhne obrys (jen při změně na „Oprava nahraná“) */
+.gg-state-in { animation: gg-state-in 280ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-state-in { from { opacity: 0; transform: translateY(4px); } }
+.gg-state-in > :first-child { animation: gg-pop 300ms cubic-bezier(.3, 1.4, .5, 1) 80ms both; }
+.gg-card-flash { animation: gg-card-flash 400ms cubic-bezier(.2, .8, .2, 1); }
+@keyframes gg-card-flash { from { box-shadow: inset 0 0 0 1px var(--color-c-accent); } to { box-shadow: inset 0 0 0 1px transparent; } }
+
+/* 3 · Nahrát opravu: kroky Záloha → Kontrola → Zápis, pruh se plní po krocích
+   (--gg-p 0…1). Během zápisu velkého souboru běží pod ním gg-line (gg-loop). */
+.gg-step { color: var(--color-c-muted); transition: color 160ms cubic-bezier(.2, .8, .2, 1); }
+.gg-step[data-on], .gg-step[data-done] { color: var(--color-c-text); }
+.gg-step-in { animation: gg-step-in 200ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-step-in { from { opacity: .4; transform: translateY(3px); } }
+.gg-bar { height: 3px; border-radius: 2px; background: var(--color-c-line); overflow: hidden; }
+.gg-bar > i { display: block; height: 100%; background: var(--color-c-accent); transform-origin: left; transform: scaleX(var(--gg-p, 0)); transition: transform 400ms cubic-bezier(.2, .8, .2, 1); }
+/* výsledek: pruh spadne shora, palec naskočí; chyba = pruh jednou zavrtí */
 .gg-banner-in { animation: gg-banner-in 300ms cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes gg-banner-in { from { opacity: 0; transform: translateY(-6px); } }
-.gg-state-in { animation: gg-state-in 320ms cubic-bezier(.3, 1.4, .5, 1) both; }
-@keyframes gg-state-in { from { opacity: 0; transform: scale(.9); } }
-.gg-row-in { animation: gg-row-in 360ms cubic-bezier(.2, .8, .2, 1) both; }
-@keyframes gg-row-in { from { opacity: 0; transform: translateX(-10px); background-color: var(--color-c-on); } }
+.gg-banner-in.gg-shake { animation: gg-banner-in 300ms cubic-bezier(.2, .8, .2, 1) both, gg-shake 320ms cubic-bezier(.4, 0, .6, 1) 200ms; }
+@keyframes gg-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } }
+.gg-thumb-in { display: inline-block; transform-origin: 50% 85%; animation: gg-thumb-in 380ms cubic-bezier(.2, .8, .2, 1) 120ms both; }
+@keyframes gg-thumb-in { 0% { opacity: 0; transform: translateY(8px) rotate(-25deg) scale(.6); } 70% { opacity: 1; transform: rotate(6deg) scale(1.08); } 100% { transform: none; } }
+
+/* 4 · Potvrzovací dialog místo window.confirm */
+.gg-fade-in { animation: gg-fade-in 200ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-fade-in { from { opacity: 0; } }
+.gg-dialog-in { animation: gg-dialog-in 260ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-dialog-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+/* odchod: vyměň -in za -out a odmontuj po 160 ms (odchod zrychluje, ať nepřekáží) */
+.gg-fade-out { animation: gg-fade-out 160ms cubic-bezier(.4, 0, 1, 1) both; }
+@keyframes gg-fade-out { to { opacity: 0; } }
+.gg-dialog-out { animation: gg-dialog-out 160ms cubic-bezier(.4, 0, 1, 1) both; }
+@keyframes gg-dialog-out { to { opacity: 0; transform: translateY(6px) scale(.98); } }
+/* tlapka „Počkej“ vyskočí zpoza hlavy (obal kolem <Paw kind="stop">) */
+.gg-paw-stop-in { transform-origin: 50% 90%; animation: gg-paw-stop-in 360ms cubic-bezier(.2, .8, .2, 1) 140ms both; }
+@keyframes gg-paw-stop-in { 0% { opacity: 0; transform: translateY(16px) rotate(-14deg); } 65% { opacity: 1; transform: translateY(-3px) rotate(4deg); } 100% { transform: none; } }
+
+/* 5 · Zálohy: nová položka rozevře místo a vjede shora */
+.gg-row-in { overflow: hidden; animation: gg-row-in 320ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-row-in { from { opacity: 0; transform: translateY(-6px); max-height: 0; padding-block: 0; } to { max-height: 48px; } }
+
+/* 6 · Hlas soupravy: jezdec Segmented dojede pod volbu (--gg-x, --gg-w z offsetLeft/offsetWidth);
+   neuložená změna = tečka u „Uložit do Config.xml“, po uložení gg-check + gg-pop */
+.gg-seg { position: relative; isolation: isolate; }
+.gg-seg-thumb { position: absolute; z-index: -1; top: 2px; bottom: 2px; left: 0; width: var(--gg-w); transform: translateX(var(--gg-x)); border-radius: 8px; background: var(--color-c-on); transition: transform 220ms cubic-bezier(.2, .8, .2, 1), width 220ms cubic-bezier(.2, .8, .2, 1); }
+.gg-dirty { animation: gg-pop 300ms cubic-bezier(.3, 1.4, .5, 1) both; }
+
+/* 7 · Prohlídka – krok Opravy: světlo dosedne na záložku, pak dýchá (gg-spot, gg-loop) */
+.gg-spot-in { animation: gg-spot-in 320ms cubic-bezier(.2, .8, .2, 1) both, gg-spot 2s cubic-bezier(.4, 0, .6, 1) 320ms infinite; }
+@keyframes gg-spot-in { from { outline-color: transparent; outline-offset: 14px; } to { outline-offset: 2px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-tab-line, .gg-bar > i, .gg-seg-thumb, .gg-step { transition: none; }
+}
 
 /* čárový loader */
 .gg-line { stroke-dasharray: 40 160; animation: gg-line 2s cubic-bezier(.2, .8, .2, 1) infinite; }

@@ -1,6 +1,6 @@
 // Nastavení → Opravy: nahradí TimeTable.xml / Config.xml ve VAVIS opravenou verzí (vždy se zálohou) a umí zálohu vrátit.
 // Nahoře hlas soupravy Bee238 (Config.xml). Popis jádra v docs/opravy.md, design podle Gugu (DESIGN.md).
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FolderOpen, RotateCcw, Save, Upload } from "lucide-react";
 import {
   repairApply,
@@ -25,25 +25,35 @@ type Result = { ok: boolean; text: string; n: number };
 /** Potvrzení zápisu do složky VAVIS – Wlšek drží tlapku „počkej“. */
 function ConfirmDialog({ title, children, confirm, onConfirm, onCancel }: { title: string; children: ReactNode; confirm: string; onConfirm: () => void; onCancel: () => void }) {
   const okRef = useRef<HTMLButtonElement>(null);
+  // odchod: nejdřív animace (160 ms), pak teprve odmontovat
+  const [leaving, setLeaving] = useState(false);
+  const leave = (then: () => void) => {
+    if (leaving) return;
+    setLeaving(true);
+    setTimeout(then, window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 160);
+  };
+  const cancel = () => leave(onCancel);
+  const cancelRef = useRef(cancel);
+  cancelRef.current = cancel;
   useEffect(() => {
     okRef.current?.focus({ preventScroll: true });
     wlsekSay("pop");
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onCancel();
+        cancelRef.current();
       }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [onCancel]);
+  }, []);
   return (
-    <div className="gg-fade-in fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
-      <div className="gg-dialog-in flex w-full max-w-[460px] flex-col gap-4 rounded-[14px] border border-c-line bg-c-panel p-5 shadow-[0_18px_48px_rgba(0,0,0,.45)]">
+    <div className={cx(leaving ? "gg-fade-out" : "gg-fade-in", "fixed inset-0 z-50 grid place-items-center bg-black/60 p-4")} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div className={cx(leaving ? "gg-dialog-out" : "gg-dialog-in", "flex w-full max-w-[460px] flex-col gap-4 rounded-[14px] border border-c-line bg-c-panel p-5 shadow-[0_18px_48px_rgba(0,0,0,.45)]")}>
         <div className="flex items-start gap-3.5">
           <div className="relative shrink-0" style={{ width: 92, height: 66 }}>
             <Mascot kind="you" size={64} />
-            <div className="absolute" style={{ left: 44, top: 4 }}>
+            <div className="gg-paw-stop-in absolute" style={{ left: 44, top: 4 }}>
               <Paw kind="stop" size={52} decorative />
             </div>
           </div>
@@ -55,10 +65,10 @@ function ConfirmDialog({ title, children, confirm, onConfirm, onCancel }: { titl
           </div>
         </div>
         <div className="flex justify-end gap-2">
-          <Btn variant="ghost" onClick={onCancel}>
+          <Btn variant="ghost" onClick={cancel}>
             Zrušit
           </Btn>
-          <Btn ref={okRef} variant="act" onClick={onConfirm}>
+          <Btn ref={okRef} variant="act" onClick={() => leave(onConfirm)}>
             {confirm}
           </Btn>
         </div>
@@ -77,6 +87,46 @@ function backupLabel(name: string) {
   return m ? `${Number(m[3])}. ${Number(m[2])}. ${m[1]} ${m[4]}:${m[5]}:${m[6]}` : name;
 }
 
+const STEPS = ["Záloha", "Kontrola", "Zápis"] as const;
+
+/** Průběh zápisu: Záloha → Kontrola → Zápis. Jádro dělá vše jedním voláním, kroky jen ukazují, co se děje;
+ *  u Zápisu (velký TimeTable.xml) běží pod pruhem čárový loader. */
+function Progress({ done }: { done: boolean }) {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const a = setTimeout(() => setStep(1), 300);
+    const b = setTimeout(() => setStep(2), 700);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, []);
+  const p = done ? 1 : (step + 0.5) / STEPS.length;
+  return (
+    <div className="flex flex-col gap-2" role="status" aria-label={`Probíhá: ${STEPS[step]}`}>
+      <div className="flex items-center gap-2 text-[13px]">
+        {STEPS.map((t, i) => (
+          <span key={t} className="contents">
+            {i > 0 ? <span className="text-c-muted">→</span> : null}
+            <span
+              key={i === step ? `on-${t}` : t}
+              className={cx("gg-step", i === step && "gg-step-in font-semibold")}
+              data-on={i === step ? "" : undefined}
+              data-done={i < step ? "" : undefined}
+            >
+              {t}
+            </span>
+          </span>
+        ))}
+      </div>
+      <div className="gg-bar" style={{ "--gg-p": p } as CSSProperties}>
+        <i />
+      </div>
+      {step === 2 && !done ? <LineLoader width={160} label="Zapisuju" /> : null}
+    </div>
+  );
+}
+
 export function RepairView({ tabs }: { tabs?: ReactNode }) {
   const [items, setItems] = useState<RepairStatus[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -87,9 +137,13 @@ export function RepairView({ tabs }: { tabs?: ReactNode }) {
   const [voiceForm, setVoiceForm] = useState<VoiceSettings | null>(null);
   const [ask, setAsk] = useState<{ item: RepairStatus; what: string; job: () => Promise<string> } | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const [voiceSaved, setVoiceSaved] = useState(0);
 
-  const reload = useCallback(() => {
-    voiceStatus()
+  // withVoice = false: neuložená volba hlasu se při nahrání jiné opravy nezahodí
+  const reload = useCallback((withVoice = true) => {
+    if (withVoice)
+      voiceStatus()
       .then((v) => {
         setVoice(v);
         setVoiceError(null);
@@ -116,20 +170,25 @@ export function RepairView({ tabs }: { tabs?: ReactNode }) {
 
   const run = async (id: string, job: () => Promise<string>) => {
     const before = items?.find((i) => i.id === id)?.backups[0] ?? null;
+    const wasApplied = items?.find((i) => i.id === id)?.applied ?? false;
     setBusy(id);
     try {
       const text = await job();
       setResult({ ok: true, text, n: Date.now() });
+      if (id === "voice") setVoiceSaved(Date.now());
       wlsekSay("pop");
     } catch (e) {
       setResult({ ok: false, text: String(e), n: Date.now() });
       wlsekSay("hmm");
     } finally {
       setBusy(null);
-      const next = await reload();
+      const next = await reload(id === "voice" || id === "config");
       // nová záloha přijede do seznamu
-      const top = next?.find((i) => i.id === id)?.backups[0] ?? null;
+      const now = next?.find((i) => i.id === id);
+      const top = now?.backups[0] ?? null;
       setFresh(top && top !== before ? top : null);
+      // karta jednou obtáhne obrys, když se oprava právě nahrála
+      setFlash(now?.applied && !wasApplied ? id : null);
     }
   };
 
@@ -137,10 +196,18 @@ export function RepairView({ tabs }: { tabs?: ReactNode }) {
     !!voice && !!voiceForm && (voice.gong !== voiceForm.gong || voice.voice !== voiceForm.voice || voice.trainName !== voiceForm.trainName);
 
   const banner = result ? (
-    <div key={result.n} className="gg-banner-in">
+    <div key={result.n} className={cx("gg-banner-in", !result.ok && "gg-shake")}>
       <Banner
         tone={result.ok ? "watch" : "alarm"}
-        icon={result.ok ? <Paw kind="thumb" size={28} decorative /> : <Mascot kind="oops" size={28} />}
+        icon={
+          result.ok ? (
+            <span className="gg-thumb-in">
+              <Paw kind="thumb" size={34} decorative />
+            </span>
+          ) : (
+            <Mascot kind="oops" size={34} />
+          )
+        }
         title={result.ok ? "Hotovo" : "Nepovedlo se – ve VAVIS se nic nezměnilo"}
         action={
           <Btn variant="ghost" onClick={() => setResult(null)}>
@@ -161,7 +228,7 @@ export function RepairView({ tabs }: { tabs?: ReactNode }) {
 
   if (error && !items)
     return (
-      <Page title="Nastavení" tabs={tabs} actions={actions}>
+      <Page title="Nastavení" tabs={tabs} tabDir={tabs ? 1 : undefined} actions={actions}>
         <Empty mascot={<Mascot kind="sleep" />} title="Není co opravit">
           {error.includes("VAVIS") ? error : `Opravy potřebují složku VAVIS. ${error}`}
         </Empty>
@@ -169,7 +236,7 @@ export function RepairView({ tabs }: { tabs?: ReactNode }) {
     );
 
   return (
-    <Page title="Nastavení" subtitle="Opravy souborů VAVIS – původní soubor se vždy zazálohuje." tabs={tabs} actions={actions}>
+    <Page title="Nastavení" subtitle="Opravy souborů VAVIS – původní soubor se vždy zazálohuje." tabs={tabs} tabDir={tabs ? 1 : undefined} actions={actions}>
       <div className="flex flex-col gap-4">
         {banner}
         {!items ? <LineLoader label="Načítám stav oprav" /> : null}
@@ -181,7 +248,15 @@ export function RepairView({ tabs }: { tabs?: ReactNode }) {
                 disabled={!voiceDirty || busy !== null}
                 onClick={() => voiceForm && void run("voice", () => voiceSave(voiceForm))}
               >
-                <Save /> Uložit do Config.xml
+                {voiceSaved && !voiceDirty ? (
+                  <svg key={voiceSaved} viewBox="0 0 24 24" className="gg-pop size-4" aria-hidden="true">
+                    <path className="gg-check" d="M5 12.5 L10 17.5 L19 7" pathLength={100} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                ) : (
+                  <Save />
+                )}
+                Uložit do Config.xml
+                {voiceDirty ? <span className="gg-dirty inline-block size-2 rounded-full bg-c-act" aria-label="neuložená změna" /> : null}
               </Btn>
             }
           >
@@ -241,7 +316,8 @@ export function RepairView({ tabs }: { tabs?: ReactNode }) {
           {items?.map((it) => {
             const state = !it.bundledFix ? "none" : it.applied ? "applied" : "ready";
             return (
-              <Section key={it.id} title={it.label}>
+              <div key={it.id} className={cx("rounded-[14px]", flash === it.id && "gg-card-flash")}>
+              <Section title={it.label}>
                 <div className="flex flex-col gap-1">
                   <span key={state} className="gg-state-in inline-flex items-center gap-2 text-[14px] font-semibold">
                     <Dot tone={state === "applied" ? "ok" : state === "ready" ? "warn" : "off"} />
@@ -253,10 +329,7 @@ export function RepairView({ tabs }: { tabs?: ReactNode }) {
                   </span>
                 </div>
                 {busy === it.id ? (
-                  <div className="flex items-center gap-3 text-[13px] text-c-muted">
-                    <LineLoader width={120} label="Zálohuju a zapisuju" />
-                    Zálohuju, kontroluju a zapisuju…
-                  </div>
+                  <Progress done={false} />
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     <Btn
@@ -304,6 +377,7 @@ export function RepairView({ tabs }: { tabs?: ReactNode }) {
                   )}
                 </div>
               </Section>
+              </div>
             );
           })}
         </Columns>

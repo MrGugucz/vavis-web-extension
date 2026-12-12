@@ -1,5 +1,5 @@
 // Základní prvky ovládání podle Gugu „Dvě oči“ (tlačítko, přepínač, pole, segmenty, oči). Barvy viz ui/DESIGN.md.
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode, type Ref } from "react";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -64,8 +64,22 @@ export function Field({ label, hint, error, children, className }: { label: Reac
 }
 
 export function Segmented<T extends string | number>({ value, options, onChange, disabled, label }: { value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; disabled?: boolean; label: string }) {
+  // jezdec (gg-seg-thumb) dojede pod vybranou volbu – poloha a šířka z vybraného tlačítka
+  const box = useRef<HTMLDivElement>(null);
+  const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    const read = () => {
+      const el = box.current?.querySelector<HTMLElement>('[aria-checked="true"]');
+      setThumb(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
+    };
+    read();
+    const ro = new ResizeObserver(read);
+    if (box.current) ro.observe(box.current);
+    return () => ro.disconnect();
+  }, [value, options.length]);
   return (
-    <div role="radiogroup" aria-label={label} className={cx("inline-flex h-9 items-stretch rounded-[10px] border border-c-hover bg-c-raised p-0.5", disabled && "opacity-40 pointer-events-none")}>
+    <div ref={box} role="radiogroup" aria-label={label} className={cx("gg-seg inline-flex h-9 items-stretch rounded-[10px] border border-c-hover bg-c-raised p-0.5", disabled && "opacity-40 pointer-events-none")}>
+      {thumb ? <span aria-hidden className="gg-seg-thumb" style={{ "--gg-x": `${thumb.x}px`, "--gg-w": `${thumb.w}px` } as CSSProperties} /> : null}
       {options.map((o) => (
         <button
           key={String(o.value)}
@@ -75,7 +89,7 @@ export function Segmented<T extends string | number>({ value, options, onChange,
           onClick={() => onChange(o.value)}
           className={cx(
             "rounded-[8px] px-3 text-[14px] transition-colors duration-150 cursor-pointer whitespace-nowrap",
-            o.value === value ? "bg-c-on text-c-ok font-semibold" : "text-c-muted hover:text-c-text",
+            o.value === value ? cx("text-c-ok font-semibold", !thumb && "bg-c-on") : "text-c-muted hover:text-c-text",
           )}
         >
           {o.label}
@@ -137,7 +151,7 @@ export function Tabs<T extends string>({ value, options, onChange, label }: { va
             <span
               aria-hidden
               className={cx(
-                "gg-tab-line absolute inset-x-2 bottom-0 h-[2px] origin-center rounded-full bg-c-accent transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none",
+                "gg-tab-line absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-c-accent",
                 on ? "scale-x-100" : "scale-x-0",
               )}
             />
