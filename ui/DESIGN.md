@@ -78,9 +78,11 @@ Při změně stavu oči jednou mrknou (160 ms). S `prefers-reduced-motion` bez a
 
 ## Maskot a podpis
 
-- Maskot se jmenuje **Wlšek** (`control/Mascot.tsx`, nálady hlídá / kouká na tebe / jejda / spí). Je v prázdných,
+- Wlšek, tlapky, intro, logo a zvuky jsou v `ui/src/brand` (všechna práva vyhrazena, BRAND.md); importuj je přes `@brand/…`,
+  nikdy přímo – bez složky brand se použije `brand-neutral`.
+- Maskot se jmenuje **Wlšek** (`brand/Mascot.tsx`, nálady hlídá / kouká na tebe / jejda / spí). Je v prázdných,
   čekacích a chybových stavech (`Empty` v `control/ui.tsx`) a v prohlídce. Nikdy v ovládacích prvcích.
-- Tlapky (`control/Paw.tsx`, tvary `pawShapes.ts` z návrhu „Wlškovy tlapky“): palec, mávání, ukazování, nápad, stop,
+- Tlapky (`brand/Paw.tsx`, tvary `pawShapes.ts` z návrhu „Wlškovy tlapky“): palec, mávání, ukazování, nápad, stop,
   vé, OK, držení palců. Ukazující tlapka míří vždy na akci, nikdy přes text; u malých cílů je schválně komicky větší.
 - Prohlídka s Wlškem (`control/WlsekTour.tsx`) místo tutoriálu: při prvním spuštění „Ahoj, já jsem Wlšek.“ s mávající
   tlapkou, pak tlapkou ukazuje na místa označená `data-tour` a cestou se nastaví složka VAVIS, RailDriver, OBS a zvuk.
@@ -96,11 +98,11 @@ zůstávají ve vykání.
 
 ## Úvodní animace
 
-Podpis Gugu (1,5 s: maskot otevře oči, „gugu.“ se dokreslí, dopadne tečka), prolnutí 450 ms, pak brána nad tratí v paletě Gugu (`control/splash3d.js`, návrh `gugu-intro/project/VAVIS-intro-3D.dc.html`) se znělkou od prvního snímku (`control/Splash.tsx`). Klávesa úvod přeskočí, klik ne (bez tlačítka Přeskočit).
+Podpis Gugu (1,5 s: maskot otevře oči, „gugu.“ se dokreslí, dopadne tečka), prolnutí 450 ms, pak brána nad tratí v paletě Gugu (`brand/splash3d.js`, návrh `gugu-intro/project/VAVIS-intro-3D.dc.html`) se znělkou od prvního snímku (`control/Splash.tsx`). Klávesa úvod přeskočí, klik ne (bez tlačítka Přeskočit).
 
 ## Animace
 
-Návrh: `gugu-intro/project/VAVIS-animace.dc.html`. Kód: `control/Mascot.tsx`, keyframes `gg-*` v `index.css`.
+Návrh: `gugu-intro/project/VAVIS-animace.dc.html`. Kód: `brand/Mascot.tsx` a `control/motion.tsx`, keyframes `gg-*` v `index.css`.
 
 - Smyčky (třída `gg-loop`) hrají dokola, dokud je okno aplikace aktivní. Mimo okno (vytabnuto do hry) stojí – `useAwayPause` dává `<html data-away>` podle zaměření okna z Tauri (WebView2 samo „focus“ po Alt+Tab neposílá).
 - Oči: hlídá a čeká mrknou jednou za 2,5 s, živě oranžové oko pomalu pulzuje.

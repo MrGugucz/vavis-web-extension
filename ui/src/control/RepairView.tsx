@@ -14,8 +14,9 @@ import {
   type VoiceSettings,
   type VoiceState,
 } from "@/lib/vavis/actions";
-import { LineLoader, Mascot } from "./Mascot";
-import { Paw } from "./Paw";
+import { Mascot } from "@brand/Mascot";
+import { LineLoader } from "./motion";
+import { Paw } from "@brand/Paw";
 import { wlsekSay } from "./sfx";
 import { Banner, Btn, Dot, Empty, Section, Segmented, cx } from "./ui";
 import { Columns, Page } from "./Page";

@@ -1,12 +1,10 @@
 // Wlškovy zvuky: „pop“, když něco řekne, a „hmmm“, když přemýšlí sám nad sebou.
 // Hrají potichu, aby nerušily stream; vypínají se v Nastavení (uloženo v okně aplikace, ne v jádru).
-import popUrl from "@/assets/wlsek-pop.mp3";
-import hmmUrl from "@/assets/wlsek-hmm.mp3";
+import { SOUNDS } from "@brand/sounds";
 
 export type WlsekSound = "pop" | "hmm";
 
 const KEY = "wlsek-sfx";
-const URLS: Record<WlsekSound, string> = { pop: popUrl, hmm: hmmUrl };
 /** Hlasitost: jen jemné podbarvení, hlášení a hra mají přednost. */
 const VOLUME: Record<WlsekSound, number> = { pop: 0.12, hmm: 0.2 };
 
@@ -30,9 +28,9 @@ let current: HTMLAudioElement | null = null;
 
 /** Zahraje zvuk; předchozí (třeba dlouhé „hmmm“) utne, ať se nepřekrývají. */
 export function wlsekSay(sound: WlsekSound) {
-  if (!wlsekSfxOn()) return;
+  if (!SOUNDS || !wlsekSfxOn()) return;
   current?.pause();
-  const a = new Audio(URLS[sound]);
+  const a = new Audio(SOUNDS[sound]);
   a.volume = VOLUME[sound];
   current = a;
   void a.play().catch(() => undefined);

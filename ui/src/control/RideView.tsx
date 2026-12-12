@@ -7,7 +7,8 @@ import type { TrainSummary } from "@/lib/vavis/types";
 import { searchTrains, sendAction } from "@/lib/vavis/actions";
 import { Btn, Empty, Section, cx } from "./ui";
 import { RideOptions } from "./RideControls";
-import { LineLoader, Mascot } from "./Mascot";
+import { Mascot } from "@brand/Mascot";
+import { LineLoader } from "./motion";
 
 function TrainPicker() {
   const s = useVavis();

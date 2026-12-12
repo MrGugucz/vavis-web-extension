@@ -25,7 +25,8 @@ import { setWlsekSfx, wlsekSay, wlsekSfxOn } from "./sfx";
 import { Btn, Eyes, Field, Section, Switch, cx } from "./ui";
 import { Columns, Page } from "./Page";
 import { useConnections } from "./StatusBar";
-import guguWordmark from "@/assets/gugu/gugu-wordmark-dark.svg";
+import { MASCOT } from "@brand/names";
+import { WORDMARK } from "@brand/wordmark";
 
 export function SettingsView({ onOpenWizard, tabs }: { onOpenWizard: () => void; tabs?: ReactNode }) {
   const s = useVavis();
@@ -314,12 +315,7 @@ export function SettingsView({ onOpenWizard, tabs }: { onOpenWizard: () => void;
                 {version ? `Verze ${version}` : "Verze –"}
               </small>
             </span>
-            <img
-              src={guguWordmark}
-              alt="gugu. studios"
-              className="h-7 w-auto"
-              draggable={false}
-            />
+            {WORDMARK ? <img src={WORDMARK.src} alt={WORDMARK.alt} className="h-7 w-auto" draggable={false} /> : null}
           </div>
           <Switch
             checked={sfx}
@@ -328,12 +324,12 @@ export function SettingsView({ onOpenWizard, tabs }: { onOpenWizard: () => void;
               setSfx(v);
               if (v) wlsekSay("pop");
             }}
-            label="Zvuky Wlška"
-            hint="Potichu „pop“, když Wlšek něco říká, a „hmmm“, když přemýšlí."
+            label={`Zvuky ${MASCOT.gen}`}
+            hint={`Potichu „pop“, když ${MASCOT.name} něco říká, a „hmmm“, když přemýšlí.`}
           />
           <div>
             <Btn onClick={onOpenWizard}>
-              <Wand2 /> Projít aplikaci s Wlškem znovu
+              <Wand2 /> Projít aplikaci s {MASCOT.ins} znovu
             </Btn>
           </div>
         </Section>

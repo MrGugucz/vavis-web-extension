@@ -1,10 +1,11 @@
+// © Gugu Studios – všechna práva vyhrazena, viz BRAND.md. Upravené verze aplikace intro nesmí použít.
 // Úvodní animace po spuštění aplikace: podpis Gugu (1,5 s), pak brána nad tratí se znělkou (gong G–E–C).
 // Obraz: brána nad tratí v paletě Gugu (three.js, splash3d.js, návrh gugu-intro/VAVIS-intro-3D), tóny sedí na 0,05 / 0,55 / 1,05 s.
 import { useEffect, useRef, useState } from "react";
 import "@fontsource/nunito/700.css";
-import gongUrl from "@/assets/splash-gong.wav";
+import gongUrl from "./assets/splash-gong.wav";
 import { SignatureMascot } from "./Mascot";
-import { cx } from "./ui";
+import { cx } from "@/control/ui";
 
 /** Podpis Gugu před 3D V (maskot, mrknutí, „gugu.“, dopad tečky). Klávesa ho přeskočí, klik ne. */
 const SIG_MS = 1500;

@@ -3,7 +3,7 @@ import { useVavis } from "@/lib/vavis/store";
 import { lineLabel } from "@/lib/vavis/format";
 import { Eyes, type EyesState } from "./ui";
 import { phaseLabel } from "./labels";
-import { Equalizer, LineLoader } from "./Mascot";
+import { Equalizer, LineLoader } from "./motion";
 
 type Conn = { tone: "ok" | "warn" | "bad" | "off"; text: string };
 

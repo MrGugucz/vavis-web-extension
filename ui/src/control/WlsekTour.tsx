@@ -7,8 +7,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { ArrowLeft, ArrowRight, Check, Copy, FolderOpen, Volume2 } from "lucide-react";
 import { useVavis } from "@/lib/vavis/store";
 import { audioDevices, getSettings, networkInfo, pickRailworksDir, pickVavisDir, repairApply, repairStatus, type RepairStatus, saveSettings, type NetworkInfo, type Settings } from "@/lib/vavis/actions";
-import { Mascot, type MascotKind } from "./Mascot";
-import { Paw, type PawKind } from "./Paw";
+import { Mascot, type MascotKind } from "@brand/Mascot";
+import { MASCOT } from "@brand/names";
+import { Paw, type PawKind } from "@brand/Paw";
 import { wlsekHush, wlsekSay } from "./sfx";
 import { Btn, Dot, Kbd, cx } from "./ui";
 
@@ -75,7 +76,7 @@ const STEPS: Step[] = [
   {
     head: "watch",
     gesture: "wave",
-    title: "Ahoj, já jsem Wlšek.",
+    title: `Ahoj, já jsem ${MASCOT.name}.`,
     body: () => (
       <>
         <p className="m-0 text-[15px] text-c-muted">Pohlídám, ať ti všechno běží.</p>

@@ -7,7 +7,7 @@ import { SHORTCUT_ACTIONS, eventToKey, formatKey, useShortcutSettings } from "@/
 import { listen } from "@tauri-apps/api/event";
 import type { ScreenKind } from "@/lib/vavis/types";
 import { Kbd, cx } from "./ui";
-import { Equalizer } from "./Mascot";
+import { Equalizer } from "./motion";
 import { SCREEN_LABELS } from "./labels";
 
 function Key({ k, icon, label, sub, on, primary, disabled, title, onPress, grow = 1, lamp, badge, pressAnim }: { k: string; icon: ReactNode; label: ReactNode; sub?: ReactNode; on?: boolean; primary?: boolean; disabled?: boolean; title?: string; onPress: () => void; grow?: number; lamp?: boolean; badge?: ReactNode; pressAnim?: boolean }) {

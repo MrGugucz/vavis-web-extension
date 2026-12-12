@@ -1,4 +1,5 @@
 /**
+ * © Gugu Studios – všechna práva vyhrazena, viz BRAND.md. Upravené verze aplikace intro nesmí použít.
  * VAVIS Web Extension: úvodní animace „brána nad tratí“ (paleta Gugu), přesně 3,00 s.
  * Převzato z gugu-intro/project/VAVIS-intro-3D.dc.html (finální verze), three.js z balíčku.
  * Zvuk v aplikaci nehraje syntezátor, ale znělka splash-gong.wav se stejnými časy (viz Splash.tsx).

@@ -7,8 +7,11 @@ Ukazuje stejný panel jako ve vlaku a posílá ho:
 - na **mobil nebo tablet** v domácí síti (přes QR kód),
 - do vlastního okna aplikace, odkud vše ovládáš během streamu.
 
+Původní **VAVIS** vytvořil **Tatar** (@tatar). Stáhneš ho na Discordu
+[OFP Mafia Community](https://discord.com/servers/ofpmafia-community-312537229799063555). Tohle je neoficiální rozšíření a VAVIS.exe potřebuješ mít nainstalovaný.
+
 Hlavním „mozkem“ zůstává **VAVIS.exe** – aplikace si od něj bere data o vlaku a z `RailDriver64.dll`
-rychlost a polohu GPS. Do souborů VAVIS nic nezapisuje – kromě pohledu **Opravy**, a to jen na kliknutí a se zálohou.
+rychlost a polohu GPS. Do souborů VAVIS nic nezapisuje – kromě záložky **Nastavení → Opravy**, a to jen na kliknutí a se zálohou.
 
 ## Instalace
 
@@ -67,6 +70,19 @@ Nastavení se ukládá do `%APPDATA%\VavisWebExtension\settings.json`.
 ## O projektu
 
 Projekt je ze 100 % vytvořený s pomocí AI (Claude od Anthropicu): kód, design, texty i dokumentace.
+
+## Licence
+
+Kód smíš upravovat a šířit, ale **nekomerčně a zdarma**. Aplikaci ani její úpravu nesmíš prodávat ani šířit
+za poplatek. Kdo šíří upravenou verzi, musí zveřejnit i její zdrojový kód pod stejnou licencí a uvést původ.
+Používat ji smí kdokoli, i na streamu, na kterém vydělává.
+Licence je [CC BY-NC-SA 4.0 s doplňujícími podmínkami](LICENSE).
+
+**Wlšek, úvodní animace, logo Gugu Studios a ikona aplikace pod licenci nespadají**, všechna práva jsou vyhrazená.
+Upravená verze je nesmí obsahovat a musí vypadat jinak. Stačí smazat složku `ui/src/brand` a aplikace se postaví
+s neutrálním vzhledem. Podrobnosti jsou v [BRAND.md](BRAND.md).
+
+VAVIS a jeho soubory patří autorovi Tatar (@tatar) a pod tuto licenci nespadají.
 
 ## Pro vývojáře
 
