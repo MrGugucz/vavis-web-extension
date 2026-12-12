@@ -1,6 +1,6 @@
 # Změny
 
-## 0.1.20 – připravená k vyzkoušení (větev `vyvoj`, zatím nevydaná)
+## 0.1.20
 
 Obsahuje všechno z 0.1.19 a navíc:
 
@@ -11,7 +11,7 @@ Obsahuje všechno z 0.1.19 a navíc:
   - během zápisu čárový loader („Zálohuju, kontroluju a zapisuju…“),
   - výsledek jako pruh (palec nahoru / Wlšek jejda),
   - zálohy s čitelným datem, nová záloha přijede do seznamu,
-  - hlas Bee238 přepínači (Nový/Starý gong, Kačena/Andula, Jméno vlaku Ano/Ne), Uložit jen při změně,
+  - nastavení hlášení přepínači (Nový/Starý gong, Kačena/Andula, Jméno vlaku Ano/Ne), Uložit jen při změně,
   - bez složky VAVIS prázdný stav se spícím Wlškem.
 - **Opravy v prohlídce s Wlškem:** nový krok ukazuje na záložku Opravy, vysvětlí je a nabídne „Nahrát opravy“ rovnou z prohlídky.
 - Animace nových prvků podle návrhu `gugu-intro/project/VAVIS-opravy-animace.dc.html`: podtržení záložky přeběhne a obsah
@@ -21,9 +21,7 @@ Obsahuje všechno z 0.1.19 a navíc:
   Smyčky stojí mimo okno, při omezeném pohybu nic.
 - Zvuky Wlška: pop po úspěšném nahrání, hmmm při chybě.
 
-Ověřeno v náhledu se simulovaným jádrem (záložky, nahrání, dialog, krok prohlídky). V běžící aplikaci ještě ne.
-
-## 0.1.19 – nevydaná (jen ve větvi `vyvoj`)
+## 0.1.19 – nevydaná, vyšla jako součást 0.1.20
 
 > **Tahle verze se nestaví ani nevydává.** Instalátor ani release na GitHubu pro 0.1.19 nebude.
 > Změny vyjdou až s verzí **0.1.20**.
@@ -69,12 +67,5 @@ Ověřeno v náhledu se simulovaným jádrem (záložky, nahrání, dialog, krok
 ### Ověření
 
 - `cargo test` (celá sada včetně 12 nových testů) a sestavení UI prošly.
-- **V běžící aplikaci zatím neověřeno.**
+- Vyzkoušeno v běžící aplikaci s 0.1.20.
 
-### Před vydáním 0.1.20
-
-- Zvednout verzi na 0.1.20 v `package.json`, `src-tauri/Cargo.toml` a `src-tauri/tauri.conf.json`
-  (`Cargo.lock` se srovná při `cargo build`).
-- Vyzkoušet pohled Opravy v běžící aplikaci.
-- Dodělat design podle Gugu (návrhy v `docs/opravy.md`).
-- Vydat `.\scripts\release.ps1` na PC s klíčem pro podpis aktualizací.

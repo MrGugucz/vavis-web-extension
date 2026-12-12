@@ -1,5 +1,5 @@
 // Nastavení → Opravy: nahradí TimeTable.xml / Config.xml ve VAVIS opravenou verzí (vždy se zálohou) a umí zálohu vrátit.
-// Nahoře hlas soupravy Bee238 (Config.xml). Popis jádra v docs/opravy.md, design podle Gugu (DESIGN.md).
+// Nahoře nastavení hlášení (v Config.xml u soupravy Bee238, se kterou hlášení fungují nejlépe). Popis jádra v docs/opravy.md, design podle Gugu (DESIGN.md).
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FolderOpen, RotateCcw, Save, Upload } from "lucide-react";
 import {
@@ -242,7 +242,7 @@ export function RepairView({ tabs }: { tabs?: ReactNode }) {
         {!items ? <LineLoader label="Načítám stav oprav" /> : null}
         <Columns>
           <Section
-            title="Hlas soupravy Bee238"
+            title="Hlášení"
             actions={
               <Btn
                 disabled={!voiceDirty || busy !== null}
@@ -264,10 +264,9 @@ export function RepairView({ tabs }: { tabs?: ReactNode }) {
             {voice && voiceForm ? (
               <div className="flex flex-col gap-3 text-[14px]">
                 {voice.selectedComposition !== "Bee238" ? (
-                  <Banner tone="you" title="Vybraná je jiná souprava">
+                  <Banner tone="you" title="Config.xml není z opravy">
                     <span className="text-c-muted">
-                      V Config.xml je souprava „{voice.selectedComposition}“, ne Bee238 – tohle nastavení se při hlášení nepoužije.
-                      Nahraj dodaný Config.xml níže.
+                      Hlášení funguje nejlépe s dodaným Config.xml – nahraj ho níže, jinak se tohle nastavení nepoužije.
                     </span>
                   </Banner>
                 ) : null}
@@ -305,7 +304,7 @@ export function RepairView({ tabs }: { tabs?: ReactNode }) {
                   />
                 </VoiceRow>
                 <p className="m-0 text-[12px] text-c-muted">
-                  Mění se jen vůz Bee238 v Config.xml, před uložením se udělá záloha. Naše hlášení to použijí hned.
+                  Ukládá se do Config.xml, před uložením se udělá záloha. Hlášení to použijí hned.
                 </p>
               </div>
             ) : !voiceError ? (

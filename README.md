@@ -46,11 +46,11 @@ a aplikace se znovu spustí. Kontrolu jde vypnout v **Nastavení → Aktualizace
 
 ## Opravy souborů VAVIS
 
-Pohled **Opravy** umí nahradit `Data\TimeTable.xml` nebo `Data\Config.xml` ve složce VAVIS opravenou verzí.
+Záložka **Nastavení → Opravy** umí nahradit `Data\TimeTable.xml` nebo `Data\Config.xml` ve složce VAVIS opravenou verzí.
 Původní soubor se vždy nejdřív zazálohuje do `%APPDATA%\VavisWebExtension\zalohy\` a jde ho tam vrátit.
-Nahoře v pohledu jde u soupravy Bee238 přepnout znělku (nový / starý gong), hlas (Kačena / Andula) a hlášení
-jména vlaku. Je to jediná funkce, která do složky VAVIS zapisuje, a jen po kliknutí. Ideálně při tom mít zavřený VAVIS.exe.
-Zatím bez finálního vzhledu – podrobnosti v [docs/opravy.md](docs/opravy.md).
+Nahoře jde u hlášení přepnout znělku (nový / starý gong), hlas (Kačena / Andula) a hlášení jména vlaku.
+Je to jediná funkce, která do složky VAVIS zapisuje, a jen po kliknutí. Ideálně při tom mít zavřený VAVIS.exe.
+Podrobnosti v [docs/opravy.md](docs/opravy.md).
 
 ## Řešení problémů
 

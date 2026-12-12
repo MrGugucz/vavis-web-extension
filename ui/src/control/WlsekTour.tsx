@@ -312,7 +312,7 @@ const STEPS: Step[] = [
             kdykoli vrátit.
           </p>
           <p className="m-0 text-c-muted">
-            U soupravy <B>Bee238</B> tu taky přepneš znělku, hlas (Kačena, nebo Andula) a jestli hlásit jméno vlaku.
+            U hlášení tu taky přepneš znělku, hlas (Kačena, nebo Andula) a jestli hlásit jméno vlaku.
           </p>
           {c.repairs === null ? null : ready.length > 0 ? (
             <>
