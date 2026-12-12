@@ -6,13 +6,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { invoke } from "@tauri-apps/api/core";
 import { ArrowLeft, ArrowRight, Check, Copy, FolderOpen, Volume2 } from "lucide-react";
 import { useVavis } from "@/lib/vavis/store";
-import { audioDevices, getSettings, networkInfo, pickRailworksDir, pickVavisDir, saveSettings, type NetworkInfo, type Settings } from "@/lib/vavis/actions";
+import { audioDevices, getSettings, networkInfo, pickRailworksDir, pickVavisDir, repairApply, repairStatus, type RepairStatus, saveSettings, type NetworkInfo, type Settings } from "@/lib/vavis/actions";
 import { Mascot, type MascotKind } from "./Mascot";
 import { Paw, type PawKind } from "./Paw";
 import { wlsekHush, wlsekSay } from "./sfx";
 import { Btn, Dot, Kbd, cx } from "./ui";
 
-export type TourView = "ride" | "messages" | "share" | "raildriver" | "settings";
+/** „repair“ = Nastavení, záložka Opravy. */
+export type TourView = "ride" | "messages" | "share" | "raildriver" | "settings" | "repair";
 
 type VavisState = ReturnType<typeof useVavis.getState>;
 
@@ -25,6 +26,9 @@ interface Ctx {
   say: (ok: boolean, text: string) => void;
   copied: boolean;
   setCopied: (v: boolean) => void;
+  repairs: RepairStatus[] | null;
+  repairBusy: boolean;
+  applyRepairs: () => Promise<void>;
 }
 
 type Val<T> = T | ((c: Ctx) => T);
@@ -292,6 +296,42 @@ const STEPS: Step[] = [
     ),
   },
   {
+    view: "repair",
+    target: "tab-repair",
+    head: "you",
+    title: "Opravy",
+    think: true,
+    body: (c) => {
+      const ready = (c.repairs ?? []).filter((r) => r.bundledFix && !r.applied);
+      const done = (c.repairs ?? []).filter((r) => r.bundledFix && r.applied);
+      return (
+        <>
+          <p className="m-0">
+            Hmm, VAVIS má v pár souborech chyby. S aplikací nosím opravený jízdní řád (<B>TimeTable.xml</B>) a{" "}
+            <B>Config.xml</B> – tady je nahraju do tvé složky VAVIS. Původní soubor vždycky nejdřív zazálohuju, takže jde
+            kdykoli vrátit.
+          </p>
+          <p className="m-0 text-c-muted">
+            U soupravy <B>Bee238</B> tu taky přepneš znělku, hlas (Kačena, nebo Andula) a jestli hlásit jméno vlaku.
+          </p>
+          {c.repairs === null ? null : ready.length > 0 ? (
+            <>
+              <Status tone="warn">Připravené k nahrání: {ready.map((r) => r.label).join(", ")}.</Status>
+              <div>
+                <Btn disabled={c.repairBusy} onClick={() => void c.applyRepairs()}>
+                  {c.repairBusy ? "Zálohuju a zapisuju…" : "Nahrát opravy"}
+                </Btn>
+              </div>
+              <p className="m-0 text-[12px] text-c-muted">Ideálně se zavřeným VAVIS.exe. Klidně to nech na později, nikam neutečou.</p>
+            </>
+          ) : done.length > 0 ? (
+            <Status tone="ok">Opravy už máš nahrané. Dobrá práce – teda moje.</Status>
+          ) : null}
+        </>
+      );
+    },
+  },
+  {
     view: "ride",
     target: "eyes",
     head: "you",
@@ -417,6 +457,8 @@ export function WlsekTour({ onClose, onView }: { onClose: () => void; onView: (v
   const [devices, setDevices] = useState<string[]>([]);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [repairs, setRepairs] = useState<RepairStatus[] | null>(null);
+  const [repairBusy, setRepairBusy] = useState(false);
   const [box, setBox] = useState<Box | null>(null);
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
   const [card, setCard] = useState({ w: CARD_W, h: 260 });
@@ -430,6 +472,7 @@ export function WlsekTour({ onClose, onView }: { onClose: () => void; onView: (v
   useEffect(() => {
     getSettings().then(setSettings).catch(() => undefined);
     networkInfo().then(setNet).catch(() => undefined);
+    repairStatus().then(setRepairs).catch(() => setRepairs([]));
     audioDevices().then(setDevices).catch(() => setDevices([]));
   }, []);
 
@@ -524,7 +567,20 @@ export function WlsekTour({ onClose, onView }: { onClose: () => void; onView: (v
     return () => window.removeEventListener("keydown", onKey, true);
   });
 
-  const ctx: Ctx = { s, settings, net, devices, update, say: (ok, text) => setNote({ ok, text }), copied, setCopied };
+  const applyRepairs = async () => {
+    setRepairBusy(true);
+    try {
+      for (const r of (repairs ?? []).filter((x) => x.bundledFix && !x.applied)) await repairApply(r.id, null);
+      setNote({ ok: true, text: "Nahráno. Zálohy najdeš v Nastavení → Opravy." });
+      wlsekSay("pop");
+    } catch (e) {
+      setNote({ ok: false, text: String(e) });
+    } finally {
+      setRepairBusy(false);
+      repairStatus().then(setRepairs).catch(() => undefined);
+    }
+  };
+  const ctx: Ctx = { s, settings, net, devices, update, say: (ok, text) => setNote({ ok, text }), copied, setCopied, repairs, repairBusy, applyRepairs };
   const head = val(st.head, ctx);
   const title = val(st.title, ctx);
   const centered = !st.target || !box;

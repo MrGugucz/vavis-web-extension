@@ -23,7 +23,7 @@ Při jakékoli chybě (neplatný soubor, VAVIS.exe drží soubor) zůstane soubo
 
 ## Hlas soupravy Bee238 (Config.xml)
 
-Dodaný Config.xml má vždy vybranou soupravu **Bee238**. Nahoře v pohledu Opravy jdou u jejího vozu
+Dodaný Config.xml má vždy vybranou soupravu **Bee238**. Nahoře v záložce Nastavení → Opravy jdou u jejího vozu
 (`<vehicle type="Bee238" …>` v `<vehicles>`) přepnout tři věci:
 
 | Přepínač | Volby | Atribut v Config.xml |
@@ -44,7 +44,7 @@ Příkazy `voice_status`, `voice_save` v `app.rs`.
 
 - **Dodané s aplikací:** složka `src-tauri/resources/opravy/`. Soubor se musí jmenovat přesně `TimeTable.xml`
   nebo `Config.xml`. Při sestavení se přibalí do instalace jako `opravy\` (`bundle.resources` v `tauri.conf.json`)
-  a v pohledu Opravy pak funguje tlačítko **Nahrát dodanou opravu**. Stav ukazuje, jestli je oprava už nahraná
+  a v záložce Nastavení → Opravy pak funguje tlačítko **Nahrát opravu**. Stav ukazuje, jestli je oprava už nahraná
   (soubor ve VAVIS je bajt po bajtu stejný).
 - **Ručně:** tlačítko **Vybrat soubor…** vezme libovolný XML soubor z disku.
 
@@ -66,9 +66,9 @@ nemění konce řádků, takže do instalace jdou bajt po bajtu stejné.
 | `src-tauri/tests/repair.rs` | **nový** – testy záloh, kontroly, vrácení, ochrany proti cestám mimo složku záloh, dodaných souborů a přepínačů Bee238 |
 | `src-tauri/Cargo.lock` | verze balíčku 0.1.17 → 0.1.18 (při vydání 0.1.18 se nezvedla, `cargo build --locked` kvůli tomu padal) |
 | `ui/src/lib/vavis/actions.ts` | typy `RepairStatus`, `VoiceSettings`, `VoiceState` a volání `repairStatus`, `repairApply`, `repairRestore`, `repairPickFile`, `repairOpenBackups`, `voiceStatus`, `voiceSave` |
-| `ui/src/control/RepairView.tsx` | **nový** – pohled Opravy (bez designu): hlas Bee238 nahoře, pod ním opravy souborů a zálohy |
-| `ui/src/pages/AppPage.tsx` | položka navigace **Opravy** (ikona `Wrench`) a pohled `repair` |
-| `ui/src/control/SettingsView.tsx` | nápověda u složky VAVIS: „…zapisuje do nich jen pohled Opravy“ |
+| `ui/src/control/RepairView.tsx` | **nový** – záložka Opravy v Nastavení (od 0.1.20 s designem Gugu): hlas Bee238, opravy souborů a zálohy |
+| `ui/src/pages/AppPage.tsx` | od 0.1.20 záložky Nastavení / Opravy (`Tabs`), Opravy už nejsou v levém menu |
+| `ui/src/control/SettingsView.tsx` | nápověda u složky VAVIS: „…zapisuje do nich jen Nastavení → Opravy“ |
 
 ## Jak pokračovat
 
@@ -83,5 +83,5 @@ nemění konce řádků, takže do instalace jdou bajt po bajtu stejné.
 ## Ověření
 
 `cd src-tauri; cargo test --test repair` (12 testů, 2026-12-09 všechny prošly, stejně jako celé `cargo test`).
-**V běžící aplikaci zatím neověřeno.** Ručně: pohled Opravy → Vybrat soubor… → soubor se nahradí,
+**V běžící aplikaci zatím neověřeno.** Ručně: Nastavení → Opravy → Vybrat soubor… → soubor se nahradí,
 v `%APPDATA%\VavisWebExtension\zalohy\` je záloha, Vrátit ji vrátí.

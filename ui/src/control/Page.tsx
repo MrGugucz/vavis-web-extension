@@ -8,12 +8,15 @@ export function Page({
   title,
   subtitle,
   actions,
+  tabs,
   children,
   scroll = true,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
+  /** Záložky pod titulkem (Tabs). */
+  tabs?: ReactNode;
   children: ReactNode;
   scroll?: boolean;
 }) {
@@ -22,6 +25,7 @@ export function Page({
       <Title subtitle={subtitle} actions={actions}>
         {title}
       </Title>
+      {tabs}
       <UpdateBanner />
       <div
         className={cx(

@@ -157,6 +157,18 @@ body,
 .gg-spot { animation: gg-spot 2s cubic-bezier(.4, 0, .6, 1) infinite; }
 @keyframes gg-spot { 0%, 100% { outline-offset: 2px; } 50% { outline-offset: 6px; } }
 
+/* Opravy (0.1.20) – zatím základní, finální podoba z návrhu VAVIS-opravy-animace */
+.gg-fade-in { animation: gg-fade-in 180ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-fade-in { from { opacity: 0; } }
+.gg-dialog-in { animation: gg-dialog-in 260ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+.gg-banner-in { animation: gg-banner-in 300ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-banner-in { from { opacity: 0; transform: translateY(-6px); } }
+.gg-state-in { animation: gg-state-in 320ms cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes gg-state-in { from { opacity: 0; transform: scale(.9); } }
+.gg-row-in { animation: gg-row-in 360ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gg-row-in { from { opacity: 0; transform: translateX(-10px); background-color: var(--color-c-on); } }
+
 /* čárový loader */
 .gg-line { stroke-dasharray: 40 160; animation: gg-line 2s cubic-bezier(.2, .8, .2, 1) infinite; }
 @keyframes gg-line { from { stroke-dashoffset: 40; } to { stroke-dashoffset: -160; } }

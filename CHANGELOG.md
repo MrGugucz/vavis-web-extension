@@ -1,5 +1,24 @@
 # Změny
 
+## 0.1.20 – připravená k vyzkoušení (větev `vyvoj`, zatím nevydaná)
+
+Obsahuje všechno z 0.1.19 a navíc:
+
+- **Opravy jsou záložka v Nastavení** (Nastavení / Opravy), v levém menu už nejsou.
+- **Design Oprav podle Gugu:**
+  - stav každé opravy s tečkou (nahraná / připravená / bez dodané opravy),
+  - vlastní potvrzovací dialog s Wlškem a tlapkou „počkej“ místo `window.confirm`,
+  - během zápisu čárový loader („Zálohuju, kontroluju a zapisuju…“),
+  - výsledek jako pruh (palec nahoru / Wlšek jejda),
+  - zálohy s čitelným datem, nová záloha přijede do seznamu,
+  - hlas Bee238 přepínači (Nový/Starý gong, Kačena/Andula, Jméno vlaku Ano/Ne), Uložit jen při změně,
+  - bez složky VAVIS prázdný stav se spícím Wlškem.
+- **Opravy v prohlídce s Wlškem:** nový krok ukazuje na záložku Opravy, vysvětlí je a nabídne „Nahrát opravy“ rovnou z prohlídky.
+- Nové prvky mají animace (dialog, pruh, stav, nová záloha, podtržení záložky). Smyčky stojí mimo okno, při omezeném pohybu nic.
+- Zvuky Wlška: pop po úspěšném nahrání, hmmm při chybě.
+
+Ověřeno v náhledu se simulovaným jádrem (záložky, nahrání, dialog, krok prohlídky). V běžící aplikaci ještě ne.
+
 ## 0.1.19 – nevydaná (jen ve větvi `vyvoj`)
 
 > **Tahle verze se nestaví ani nevydává.** Instalátor ani release na GitHubu pro 0.1.19 nebude.

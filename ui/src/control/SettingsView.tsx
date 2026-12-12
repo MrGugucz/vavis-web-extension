@@ -1,5 +1,5 @@
 // Pohled Nastavení: složka VAVIS, VAVIS.exe, port, zvukový výstup, zkratky. Ukládá se do %APPDATA%.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { FolderOpen, RefreshCw, Save, Wand2 } from "lucide-react";
 import { getVersion } from "@tauri-apps/api/app";
 import {
@@ -27,7 +27,7 @@ import { Columns, Page } from "./Page";
 import { useConnections } from "./StatusBar";
 import guguWordmark from "@/assets/gugu/gugu-wordmark-dark.svg";
 
-export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
+export function SettingsView({ onOpenWizard, tabs }: { onOpenWizard: () => void; tabs?: ReactNode }) {
   const s = useVavis();
   const [form, setForm] = useState<Settings | null>(null);
   const [saved, setSaved] = useState<Settings | null>(null);
@@ -71,7 +71,7 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
 
   if (!form || !saved)
     return (
-      <Page title="Nastavení">
+      <Page title="Nastavení" tabs={tabs}>
         <p className="m-0 text-[13px] text-c-muted">Načítám…</p>
       </Page>
     );
@@ -132,14 +132,14 @@ export function SettingsView({ onOpenWizard }: { onOpenWizard: () => void }) {
   );
 
   return (
-    <Page title="Nastavení" actions={saveBar}>
+    <Page title="Nastavení" actions={saveBar} tabs={tabs}>
       <Columns>
         <Section title="Data VAVIS">
           <Field
             label="Složka VAVIS"
             hint={
               s.dataLoaded && s.dataStats
-                ? `Načteno ${s.dataStats.trains.toLocaleString("cs-CZ")} vlaků a ${s.dataStats.stations.toLocaleString("cs-CZ")} stanic. Soubory VAVIS se jen čtou, zapisuje do nich jen pohled Opravy.`
+                ? `Načteno ${s.dataStats.trains.toLocaleString("cs-CZ")} vlaků a ${s.dataStats.stations.toLocaleString("cs-CZ")} stanic. Soubory VAVIS se jen čtou, zapisuje do nich jen Nastavení → Opravy.`
                 : "Data nejsou načtená. Složka musí obsahovat Data\\TimeTable.xml."
             }
           >

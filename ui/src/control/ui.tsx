@@ -114,6 +114,40 @@ export function Banner({ tone, icon, title, children, action }: { tone: "watch" 
   );
 }
 
+/** Záložky pod titulkem (Nastavení / Opravy): podtržení aktivní záložky dojede pod vybranou. */
+export function Tabs<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: ReactNode; tour?: string }[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <div role="tablist" aria-label={label} className="flex gap-1 border-b border-c-line">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            data-tour={o.tour}
+            onClick={() => onChange(o.value)}
+            className={cx(
+              "relative -mb-px cursor-pointer px-3 pt-1 pb-2 text-[14px] font-semibold transition-colors duration-[120ms]",
+              on ? "text-c-text" : "text-c-muted hover:text-c-text",
+            )}
+          >
+            {o.label}
+            <span
+              aria-hidden
+              className={cx(
+                "gg-tab-line absolute inset-x-2 bottom-0 h-[2px] origin-center rounded-full bg-c-accent transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none",
+                on ? "scale-x-100" : "scale-x-0",
+              )}
+            />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Titulek obrazovky (styl `title`: Nunito 800). */
 export function Title({ children, subtitle, actions }: { children: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
